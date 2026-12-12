@@ -4,7 +4,7 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     // القراءة العامة متاحة لمحتوى الموقع، والكتابة للمدير المسجل فقط.
     // قبل النشر: استبدل ADMIN_UID بمعرّف حساب المدير من Firebase Authentication.
-    function isAdmin() { return signedIn() && request.auth.uid == "ADMIN_UID"; }
+    function isAdmin() { return signedIn() && request.auth.uid == "xYvjwdoysTUXRtncsPJb9XBQrnX2"; }
     match /scholarships/{id} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
