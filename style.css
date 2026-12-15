@@ -1342,11 +1342,26 @@ td {
    STUDENT ACCOUNT
    ========================================= */
 
-/* أزرار حساب الطالب */
-
 #studentAccountOpen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   white-space: nowrap;
   min-width: 105px;
+  flex-shrink: 0;
+}
+
+#studentAccountOpen .student-account-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #eaf3fb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
 }
 
 /* نافذة حساب الطالب */
@@ -1761,8 +1776,22 @@ td {
     color: var(--navy);
   }
 
-  .nav-actions .btn-outline {
-    display: none;
+  /* إظهار حساب الطالب على الجوال */
+  .nav-actions #studentAccountOpen {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: auto;
+    padding: 9px 12px;
+    font-size: 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* إخفاء دخول الإدارة على الجوال */
+  .nav-actions #loginOpen {
+    display: none !important;
   }
 
   .hero-inner {
@@ -1809,21 +1838,48 @@ td {
   }
 
   .nav-wrap {
-    gap: 10px;
+    gap: 7px;
   }
 
   .brand {
-    font-size: 19px;
+    font-size: 17px;
+    gap: 6px;
   }
 
   .brand-mark {
-    width: 37px;
-    height: 37px;
+    width: 34px;
+    height: 34px;
+    font-size: 20px;
+    border-radius: 11px;
   }
 
-  .nav-actions .btn-primary {
-    padding: 10px 12px;
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .nav-actions #studentAccountOpen {
+    display: inline-flex !important;
+    padding: 8px 9px;
     font-size: 10px;
+    gap: 5px;
+    min-width: auto;
+  }
+
+  .nav-actions #loginOpen {
+    display: none !important;
+  }
+
+  #studentAccountOpen .student-account-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+
+  .menu-toggle {
+    flex-shrink: 0;
   }
 
   .hero-inner {
