@@ -1,4 +1,3 @@
-
 *{box-sizing:border-box}
 :root{--navy:#102b4e;--blue:#1767b2;--blue2:#0d5598;--gold:#e9b44c;--ink:#172b42;--muted:#718096;--line:#e6edf4;--pale:#f4f8fc}
 html{scroll-behavior:smooth}
@@ -20,7 +19,6 @@ button,input,select,textarea{font:inherit}
 .btn-primary:hover{background:var(--blue2)}
 .btn-outline{background:#fff;border:1px solid #dce6ef;color:var(--navy)}
 .btn-gold{background:var(--gold);color:#152d48;box-shadow:0 8px 20px #e9b44c35}
-
 .hero{background:radial-gradient(circle at 80% 30%,#1d5482 0,transparent 32%),linear-gradient(115deg,#0d2948,#123c67);color:#fff;overflow:hidden}
 .hero-inner{min-height:510px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:35px;padding-top:40px;padding-bottom:40px}
 .eyebrow,.section-kicker{font-size:11px;color:#d7a940;font-weight:900;letter-spacing:.3px}
@@ -47,7 +45,6 @@ button,input,select,textarea{font:inherit}
 .floating-note{position:absolute;background:#fff;color:#24445f;padding:11px 15px;border-radius:10px;font-size:11px;font-weight:800;box-shadow:0 12px 30px #06182d38;z-index:3}
 .note-one{top:48px;right:0}
 .note-two{bottom:42px;left:0}
-
 .banner-section{padding:24px 0 5px;background:#fff}
 .banner-slider{height:150px;border-radius:16px;overflow:hidden;margin-top:10px}
 .banner-placeholder{height:100%;background:linear-gradient(110deg,#edf4fa,#dbe9f5);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#315675;gap:5px;border:1px dashed #b9cddd;border-radius:16px}
@@ -58,7 +55,6 @@ button,input,select,textarea{font:inherit}
 .banner-dots{display:flex;justify-content:center;gap:5px;padding-top:8px}
 .banner-dots i{width:6px;height:6px;border-radius:10px;background:#d5e0ea}
 .banner-dots i.active{width:18px;background:var(--blue)}
-
 .search-section{padding:38px 0;background:#f5f8fb}
 .search-panel{display:flex;align-items:center;justify-content:space-between;gap:30px}
 .search-panel h2,.section-head h2{font-size:25px;margin:4px 0;color:var(--navy);font-weight:900}
@@ -68,7 +64,6 @@ button,input,select,textarea{font:inherit}
 .search-input span{font-size:24px;color:#8da1b5}
 .search-input input{border:0;outline:0;width:100%;height:46px;font-size:11px}
 .search-form select{border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 10px;font-size:11px;color:#53677b}
-
 .section{padding:75px 0}
 .section-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:28px}
 .section-head h2{font-size:29px;margin:5px 0}
@@ -91,7 +86,6 @@ button,input,select,textarea{font:inherit}
 .card-link{display:flex;justify-content:space-between;margin-top:15px;padding-top:12px;border-top:1px solid #edf1f5;color:var(--blue);font-size:11px;font-weight:900}
 .loading-state,.empty-state{text-align:center;padding:35px;color:#8091a2;font-size:13px}
 .hidden{display:none!important}
-
 .feature-band{background:#102e50;padding:70px 0}
 .light h2{color:#fff}
 .light p{color:#b4c7d9}
@@ -102,68 +96,29 @@ button,input,select,textarea{font:inherit}
 .category-card strong{color:#fff;font-size:14px}
 .category-card small{color:#a9bfd3;font-size:10px}
 .category-card b{position:absolute;left:20px;bottom:22px;color:var(--gold)}
-
 .tips-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .tip-card{display:flex;gap:15px;padding:23px;border:1px solid var(--line);border-radius:13px}
 .tip-card>span{font-size:25px;font-weight:900;color:#d9a640}
 .tip-card h3{margin:2px 0 7px;font-size:14px;color:var(--navy)}
 .tip-card p{font-size:11px;line-height:1.9;color:#7c8c9d;margin:0}
-
 .cta-section{padding:0 0 70px}
 .cta-box{background:linear-gradient(110deg,#eaf2f9,#f6f8fb);border-radius:18px;padding:35px 42px;display:flex;align-items:center;justify-content:space-between}
 .cta-box h2{margin:7px 0;color:var(--navy);font-size:24px}
 .cta-box p{margin:0;color:#75879a;font-size:12px}
-
 footer{background:#0b223b;color:#b4c4d3;padding:25px 0}
-.footer-inner{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.footer-inner{display:flex;align-items:center;justify-content:space-between}
 .footer-brand{color:#fff;font-size:19px}
 .footer-brand .brand-mark{width:35px;height:35px;font-size:20px}
 .footer-inner p,.footer-inner>a:last-child{font-size:10px;color:#a9bbcd}
-
-/* أيقونات التواصل الاجتماعي بالشعارات الأصلية */
-.footer-social{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:16px;
-  flex-wrap:wrap;
-}
-
-.social-link{
-  display:flex;
-  align-items:center;
-  gap:9px;
-  color:#d4e0eb;
-  font-size:12px;
-  font-weight:800;
-  transition:.3s ease;
-}
-
-.social-link:hover{
-  transform:translateY(-5px);
-  color:#fff;
-}
-
-.social-link i{
-  width:40px;
-  height:40px;
-  border-radius:50%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  color:#fff;
-  font-size:21px;
-  transition:.3s ease;
-}
-
-.social-link.whatsapp i{background:#25D366}
-.social-link.facebook i{background:#1877F2}
-.social-link.instagram i{
-  background:linear-gradient(45deg,#833AB4,#FD1D1D,#FCAF45);
-}
-
-.social-link small{font-size:11px}
-
+.footer-social{display:flex;align-items:center;gap:10px}
+.social-link{display:flex;align-items:center;gap:7px;color:#d4e0eb;font-size:11px;font-weight:800;transition:.2s}
+.social-link:hover{transform:translateY(-3px);color:#fff}
+.social-link span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#ffffff18;color:#fff;font-family:Arial,sans-serif;font-size:17px;font-weight:900}
+.social-link.whatsapp span{background:#25d366}
+.social-link.facebook span{background:#1877f2}
+.social-link.instagram span{background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)}
+.social-link small{font-size:10px}
+@media(max-width:650px){.footer-social{order:2;width:100%;justify-content:flex-start;flex-wrap:wrap}.footer-inner p{order:3;width:100%}}
 .modal{position:fixed;inset:0;background:#081c30a8;z-index:50;display:grid;place-items:center;padding:20px}
 .modal-card{background:#fff;border-radius:17px;padding:30px;width:min(440px,100%);position:relative;max-height:90vh;overflow:auto}
 .modal-close{position:absolute;left:17px;top:12px;border:0;background:transparent;font-size:25px;color:#8292a2;cursor:pointer}
@@ -286,7 +241,6 @@ td{color:#42566b}
   .cta-box h2{font-size:20px}
   .cta-box .btn{margin-top:18px}
   .footer-inner{flex-wrap:wrap;gap:12px}
-  .footer-social{order:2;width:100%;justify-content:flex-start;flex-wrap:wrap}
   .footer-inner p{order:3;width:100%}
   .admin-sidebar{position:static;width:auto;padding:14px;min-height:auto}
   .admin-brand{margin:0}
@@ -306,58 +260,56 @@ td{color:#42566b}
   .banner-admin-card{flex-wrap:wrap}
   .banner-admin-card img{width:85px}
   .modal-card{padding:25px 18px}
-  /* Floating Social Media Icons */
-.floating-social {
-    position: fixed;
-    left: 20px;
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    z-index: 9999;
 }
 
-.floating-social a {
-    width: 48px;
-    height: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    color: #fff;
-    font-size: 25px;
-    text-decoration: none;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.22);
-    transition: 0.3s ease;
+/* أيقونات التواصل الرسمية في أسفل الموقع */
+.footer-social{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:18px;
+  flex-wrap:wrap;
 }
 
-.floating-social a:hover {
-    transform: scale(1.15);
+.social-link{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:#d4e0eb;
+  font-size:13px;
+  font-weight:700;
+  transition:transform .3s ease,color .3s ease;
 }
 
-.floating-social .whatsapp {
-    background: #25D366;
+.social-link:hover{
+  transform:translateY(-5px);
+  color:#fff;
 }
 
-.floating-social .facebook {
-    background: #1877F2;
+.social-link i{
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#fff;
+  font-size:21px;
+  transition:transform .3s ease;
 }
 
-.floating-social .instagram {
-    background: #E4405F;
+.social-link:hover i{
+  transform:scale(1.08);
 }
 
-@media (max-width: 600px) {
-    .floating-social {
-        left: 10px;
-        gap: 10px;
-    }
+.social-link.whatsapp i{background:#25D366}
+.social-link.facebook i{background:#1877F2}
+.social-link.instagram i{background:linear-gradient(45deg,#833AB4,#FD1D1D,#FCAF45)}
+.social-link small{font-size:12px}
 
-    .floating-social a {
-        width: 42px;
-        height: 42px;
-        font-size: 22px;
-    }
+@media(max-width:650px){
+  .footer-social{
+    width:100%;
+    padding:15px 0;
+  }
 }
-
