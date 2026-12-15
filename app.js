@@ -1,4 +1,3 @@
-
 import { db, auth, firebaseReady } from "./firebase.js";
 
 import {
@@ -149,6 +148,31 @@ function getDegrees(value) {
   if (Array.isArray(value)) return value;
   if (typeof value === "string" && value) return [value];
   return [];
+}
+
+/* =========================
+   زر حساب الطالب
+========================= */
+
+function updateStudentAccountButton(user) {
+  const accountButton = $("#studentAccountOpen");
+  if (!accountButton) return;
+
+  if (user) {
+    accountButton.innerHTML = `
+      <span class="student-account-icon" aria-hidden="true">👤</span>
+      <span>حسابي</span>
+    `;
+    accountButton.setAttribute("aria-label", "فتح حسابي");
+    accountButton.setAttribute("title", "حسابي");
+  } else {
+    accountButton.innerHTML = `
+      <span class="student-account-icon" aria-hidden="true">👤</span>
+      <span>حساب الطالب</span>
+    `;
+    accountButton.setAttribute("aria-label", "تسجيل حساب الطالب");
+    accountButton.setAttribute("title", "حساب الطالب");
+  }
 }
 
 /* =========================
@@ -608,6 +632,8 @@ async function logoutStudent() {
     currentStudent = null;
     studentDocuments = [];
 
+    updateStudentAccountButton(null);
+
     closeModal("studentDashboardModal");
 
     toast("تم تسجيل الخروج.");
@@ -625,11 +651,7 @@ async function logoutStudent() {
 async function updateStudentInterface(user) {
   currentStudent = user;
 
-  const accountButton = $("#studentAccountOpen");
-
-  if (accountButton) {
-    accountButton.textContent = user ? "حسابي" : "حساب الطالب";
-  }
+  updateStudentAccountButton(user);
 
   if (!user) return;
 
@@ -937,6 +959,8 @@ if ($("#year")) {
    حالة تسجيل الدخول
 ========================= */
 
+updateStudentAccountButton(null);
+
 if (firebaseReady) {
   onAuthStateChanged(auth, user => {
     if (user && user.uid !== ADMIN_UID) {
@@ -945,9 +969,7 @@ if (firebaseReady) {
       currentStudent = null;
       studentDocuments = [];
 
-      if ($("#studentAccountOpen")) {
-        $("#studentAccountOpen").textContent = "حساب الطالب";
-      }
+      updateStudentAccountButton(null);
 
       closeModal("studentDashboardModal");
     }
