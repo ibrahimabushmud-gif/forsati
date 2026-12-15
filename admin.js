@@ -1,57 +1,614 @@
+
 import { db, auth, storage, firebaseReady } from "./firebase.js";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, setDoc, getDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
-const $=s=>document.querySelector(s);let scholarships=[],banners=[],articles=[],editing=null,kind="scholarships";
-const titles={overview:"نظرة عامة",scholarships:"إدارة المنح",banners:"البنرات الإعلانية",articles:"المقالات",settings:"إعدادات الموقع"};
-function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3000)}
-function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function showTab(tab){document.querySelectorAll(".admin-tab").forEach(x=>x.classList.toggle("active",x.id==="tab-"+tab));document.querySelectorAll(".admin-nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));$("#adminPageTitle").textContent=titles[tab];}
-document.querySelectorAll(".admin-nav button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
-document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.go)));
-function requireFirebase(){if(!firebaseReady){toast("أكمل إعداد Firebase أولاً حسب ملف README.");return false}return true}
-async function loadAll(){
- if(!requireFirebase())return;
- const [s,b,a]=await Promise.all([getDocs(query(collection(db,"scholarships"),orderBy("createdAt","desc"))),getDocs(query(collection(db,"banners"),orderBy("order","asc"))),getDocs(query(collection(db,"articles"),orderBy("createdAt","desc")))]);
- scholarships=s.docs.map(d=>({id:d.id,...d.data()}));banners=b.docs.map(d=>({id:d.id,...d.data()}));articles=a.docs.map(d=>({id:d.id,...d.data()}));renderAll();
+
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+  collection,
+  getDocs,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  serverTimestamp,
+  setDoc,
+  query,
+  orderBy
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+import {
+  ref,
+  uploadBytes,
+  getDownloadURL
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+const $ = s => document.querySelector(s);
+
+let scholarships = [];
+let banners = [];
+let articles = [];
+let editing = null;
+let kind = "scholarships";
+
+const degrees = [
+  "بكالوريوس",
+  "ماجستير",
+  "دكتوراه",
+  "دبلوم",
+  "تدريب"
+];
+
+const titles = {
+  overview: "نظرة عامة",
+  scholarships: "إدارة المنح",
+  banners: "البنرات الإعلانية",
+  articles: "المقالات",
+  settings: "إعدادات الموقع"
+};
+
+function toast(message) {
+  const t = $("#toast");
+  t.textContent = message;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3000);
 }
-function renderAll(){
- $("#statScholarships").textContent=scholarships.length;$("#statBanners").textContent=banners.filter(x=>x.active!==false).length;$("#statArticles").textContent=articles.length;
- $("#scholarshipTable").innerHTML=scholarships.map(s=>`<tr><td>${esc(s.title)}</td><td>${esc(s.country)}</td><td>${esc(s.degree)}</td><td>${esc(s.deadline)}</td><td><span class="status">${esc(s.status||"مفتوحة")}</span></td><td><button class="table-action" data-edit="scholarships" data-id="${s.id}">تعديل</button><button class="table-action danger" data-delete="scholarships" data-id="${s.id}">حذف</button></td></tr>`).join("")||'<tr><td colspan="6">لا توجد منح بعد.</td></tr>';
- $("#bannerAdminList").innerHTML=banners.map(b=>`<div class="banner-admin-card"><img src="${esc(b.image)}" alt=""><div class="banner-admin-info"><strong>${esc(b.title||"بنر بدون عنوان")}</strong><small>الترتيب: ${b.order||0} · ${b.active===false?"مخفي":"ظاهر"}</small></div><button class="table-action" data-edit="banners" data-id="${b.id}">تعديل</button><button class="table-action danger" data-delete="banners" data-id="${b.id}">حذف</button></div>`).join("")||'<p class="muted">لم تتم إضافة بنرات بعد.</p>';
- $("#articleTable").innerHTML=articles.map(a=>`<tr><td>${esc(a.title)}</td><td>${a.createdAt?.toDate?a.createdAt.toDate().toLocaleDateString("ar"): "—"}</td><td><button class="table-action" data-edit="articles" data-id="${a.id}">تعديل</button><button class="table-action danger" data-delete="articles" data-id="${a.id}">حذف</button></td></tr>`).join("")||'<tr><td colspan="3">لا توجد مقالات بعد.</td></tr>';
+
+function esc(value = "") {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
 }
-function field(label,name,value="",type="text",required=false){return `<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${required?"required":""}></label>`}
-function area(label,name,value=""){return `<label>${label}<textarea name="${name}" rows="3">${esc(value)}</textarea></label>`}
-function openEditor(type,item=null){
- kind=type;editing=item;const isS=type==="scholarships",isB=type==="banners",isA=type==="articles";
- $("#editorTitle").textContent=(item?"تعديل ":"إضافة ")+(isS?"منحة":isB?"بنر":"مقال");
- let html="";
- if(isS)html=field("اسم المنحة","title",item?.title,"text",true)+field("الدولة","country",item?.country,"text",true)+field("الجامعة / الجهة","university",item?.university)+`<label>الدرجة العلمية<select name="degree"><option>بكالوريوس</option><option>ماجستير</option><option>دكتوراه</option><option>دبلوم</option><option>تدريب</option></select></label>`+`<label>نوع التمويل<select name="funding"><option>ممولة بالكامل</option><option>تمويل جزئي</option><option>غير محدد</option></select></label>`+field("آخر موعد للتقديم","deadline",item?.deadline,"date")+field("رابط صورة المنحة","image",item?.image)+field("رابط التقديم الرسمي","applyUrl",item?.applyUrl,"url",true)+area("وصف المنحة","description",item?.description)+area("الشروط والأوراق المطلوبة","requirements",item?.requirements)+field("متطلبات اللغة","language",item?.language)+`<label>الحالة<select name="status"><option>مفتوحة</option><option>مغلقة</option><option>قريباً</option></select></label>`;
- if(isB)html=field("عنوان البنر","title",item?.title,"text",true)+`<label>مصدر الصورة<select name="imageMode"><option value="url">رابط صورة مباشر</option><option value="upload">رفع صورة من الجهاز</option></select></label>`+field("رابط الصورة","image",item?.image,"url")+`<label>رفع ملف الصورة<input type="file" name="imageFile" accept="image/*"></label>`+field("الرابط عند الضغط","link",item?.link,"url")+field("ترتيب الظهور (الأصغر أولاً)","order",item?.order??0,"number")+`<label class="check-label"><input type="checkbox" name="active" ${item?.active!==false?"checked":""}> إظهار البنر في الموقع</label>`;
- if(isA)html=field("عنوان المقال","title",item?.title,"text",true)+area("محتوى المقال","body",item?.body);
- $("#editorForm").innerHTML=html+`<button class="btn btn-primary full">حفظ البيانات</button><div class="form-message" id="editorMessage"></div>`;
- if(item?.degree)$("#editorForm [name=degree]").value=item.degree;if(item?.funding)$("#editorForm [name=funding]").value=item.funding;if(item?.status)$("#editorForm [name=status]").value=item.status;
- $("#editorModal").classList.remove("hidden");
+
+function getDegrees(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string" && value) return [value];
+  return [];
 }
-$("#addScholarshipBtn").onclick=()=>openEditor("scholarships");$("#addBannerBtn").onclick=()=>openEditor("banners");$("#addArticleBtn").onclick=()=>openEditor("articles");
-document.body.addEventListener("click",e=>{const edit=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(edit){const arr={scholarships,banners,articles}[edit.dataset.edit];openEditor(edit.dataset.edit,arr.find(x=>x.id===edit.dataset.id))}if(del)removeItem(del.dataset.delete,del.dataset.id)});
-async function removeItem(type,id){if(!confirm("هل أنت متأكد من الحذف؟"))return;try{await deleteDoc(doc(db,type,id));toast("تم الحذف");await loadAll()}catch(e){toast("تعذر الحذف")}}
-$("#editorForm").addEventListener("submit",async e=>{
- e.preventDefault();if(!requireFirebase())return;const form=e.currentTarget,data=new FormData(form),obj={};
- for(const [k,v] of data.entries())if(k!=="imageFile"&&k!=="imageMode")obj[k]=v;
- if(kind==="scholarships"){obj.order=0;obj.createdAt=editing?.createdAt||serverTimestamp()}
- if(kind==="banners"){
-  obj.order=Number(obj.order||0);obj.active=form.elements.active.checked;
-  const file=form.elements.imageFile.files[0];
-  if(file){const path=`banners/${Date.now()}-${file.name}`;const r=ref(storage,path);await uploadBytes(r,file);obj.image=await getDownloadURL(r)}
-  if(!obj.image){$("#editorMessage").textContent="أدخل رابط صورة أو ارفع ملفاً.";return}
- }
- if(kind==="articles")obj.createdAt=editing?.createdAt||serverTimestamp();
- try{if(editing)await updateDoc(doc(db,kind,editing.id),obj);else await addDoc(collection(db,kind),obj);$("#editorModal").classList.add("hidden");toast("تم حفظ البيانات بنجاح");await loadAll()}catch(err){console.error(err);$("#editorMessage").textContent="حدث خطأ أثناء الحفظ. تحقق من إعدادات Firebase."}
+
+function showTab(tab) {
+  document.querySelectorAll(".admin-tab").forEach(x => {
+    x.classList.toggle("active", x.id === "tab-" + tab);
+  });
+
+  document.querySelectorAll(".admin-nav button").forEach(x => {
+    x.classList.toggle("active", x.dataset.tab === tab);
+  });
+
+  $("#adminPageTitle").textContent = titles[tab];
+}
+
+document.querySelectorAll(".admin-nav button").forEach(button => {
+  button.addEventListener("click", () => showTab(button.dataset.tab));
 });
-document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$("#"+b.dataset.close).classList.add("hidden"));
-$("#settingsForm").addEventListener("submit",async e=>{e.preventDefault();if(!requireFirebase())return;try{await setDoc(doc(db,"settings","general"),{siteName:$("#siteName").value,siteDescription:$("#siteDescription").value,siteLogo:$("#siteLogo").value,contactEmail:$("#contactEmail").value},{merge:true});$("#settingsMessage").textContent="تم حفظ الإعدادات."}catch(e){$("#settingsMessage").textContent="تعذر الحفظ."}});
-$("#logoutBtn").onclick=()=>signOut(auth).then(()=>location.reload());
-$("#adminLoginForm").addEventListener("submit",async e=>{e.preventDefault();if(!requireFirebase())return;try{await signInWithEmailAndPassword(auth,$("#adminLoginEmail").value,$("#adminLoginPassword").value)}catch(err){$("#adminLoginError").textContent="بيانات الدخول غير صحيحة أو لم يتم تفعيل الحساب."}});
-if(firebaseReady){onAuthStateChanged(auth,user=>{if(user){$("#adminLoginScreen").classList.add("hidden");$("#adminApp").classList.remove("hidden");$("#adminUserEmail").textContent=user.email||"";loadAll().catch(e=>{console.error(e);toast("تحقق من إعدادات Firestore")})}else{$("#adminLoginScreen").classList.remove("hidden");$("#adminApp").classList.add("hidden")}})}else{$("#adminLoginError").textContent="أكمل إعداد Firebase في firebase-config.js أولاً."}
+
+document.querySelectorAll("[data-go]").forEach(button => {
+  button.addEventListener("click", () => showTab(button.dataset.go));
+});
+
+function requireFirebase() {
+  if (!firebaseReady) {
+    toast("أكمل إعداد Firebase أولاً.");
+    return false;
+  }
+  return true;
+}
+
+async function loadAll() {
+  if (!requireFirebase()) return;
+
+  const [s, b, a] = await Promise.all([
+    getDocs(query(collection(db, "scholarships"), orderBy("createdAt", "desc"))),
+    getDocs(query(collection(db, "banners"), orderBy("order", "asc"))),
+    getDocs(query(collection(db, "articles"), orderBy("createdAt", "desc")))
+  ]);
+
+  scholarships = s.docs.map(d => ({ id: d.id, ...d.data() }));
+  banners = b.docs.map(d => ({ id: d.id, ...d.data() }));
+  articles = a.docs.map(d => ({ id: d.id, ...d.data() }));
+
+  renderAll();
+}
+
+function renderAll() {
+  $("#statScholarships").textContent = scholarships.length;
+  $("#statBanners").textContent = banners.filter(x => x.active !== false).length;
+  $("#statArticles").textContent = articles.length;
+
+  $("#scholarshipTable").innerHTML = scholarships.map(s => {
+    const degreeText = getDegrees(s.degree).join("، ") || "—";
+
+    return `
+      <tr>
+        <td>${esc(s.title)}</td>
+        <td>${esc(s.country)}</td>
+        <td>${esc(degreeText)}</td>
+        <td>${esc(s.deadline || "—")}</td>
+        <td>
+          <span class="status ${s.status === "مغلقة" ? "status-closed" : s.status === "قريباً" ? "status-soon" : "status-open"}">
+            ${esc(s.status || "مفتوحة")}
+          </span>
+        </td>
+        <td>
+          <button class="table-action" data-edit="scholarships" data-id="${s.id}">تعديل</button>
+          <button class="table-action danger" data-delete="scholarships" data-id="${s.id}">حذف</button>
+        </td>
+      </tr>
+    `;
+  }).join("") || '<tr><td colspan="6">لا توجد منح بعد.</td></tr>';
+
+  $("#bannerAdminList").innerHTML = banners.map(b => `
+    <div class="banner-admin-card">
+      <img src="${esc(b.image || "")}" alt="">
+      <div class="banner-admin-info">
+        <strong>${esc(b.title || "بنر بدون عنوان")}</strong>
+        <small>الترتيب: ${b.order || 0} · ${b.active === false ? "مخفي" : "ظاهر"}</small>
+      </div>
+      <button class="table-action" data-edit="banners" data-id="${b.id}">تعديل</button>
+      <button class="table-action danger" data-delete="banners" data-id="${b.id}">حذف</button>
+    </div>
+  `).join("") || '<p class="muted">لم تتم إضافة بنرات بعد.</p>';
+
+  $("#articleTable").innerHTML = articles.map(a => `
+    <tr>
+      <td>${esc(a.title)}</td>
+      <td>${a.createdAt?.toDate ? a.createdAt.toDate().toLocaleDateString("ar") : "—"}</td>
+      <td>
+        <button class="table-action" data-edit="articles" data-id="${a.id}">تعديل</button>
+        <button class="table-action danger" data-delete="articles" data-id="${a.id}">حذف</button>
+      </td>
+    </tr>
+  `).join("") || '<tr><td colspan="3">لا توجد مقالات بعد.</td></tr>';
+}
+
+function field(label, name, value = "", type = "text", required = false) {
+  return `
+    <label>
+      ${label}
+      <input name="${name}" type="${type}" value="${esc(value || "")}" ${required ? "required" : ""}>
+    </label>
+  `;
+}
+
+function area(label, name, value = "") {
+  return `
+    <label>
+      ${label}
+      <textarea name="${name}" rows="4">${esc(value || "")}</textarea>
+    </label>
+  `;
+}
+
+function degreeOptions(selected = []) {
+  return `
+    <div class="degree-options">
+      <strong>الدرجات العلمية المتاحة للمنحة</strong>
+      <small>يمكنك اختيار أكثر من درجة علمية.</small>
+
+      <div class="degree-checkboxes">
+        ${degrees.map(degree => `
+          <label class="degree-option">
+            <input
+              type="checkbox"
+              name="degree"
+              value="${degree}"
+              ${selected.includes(degree) ? "checked" : ""}
+            >
+            <span>${degree}</span>
+          </label>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function imageFields(item, type) {
+  const currentImage = item?.image || "";
+
+  return `
+    <div class="image-editor">
+      <strong>صورة ${type === "scholarships" ? "المنحة" : "البنر"}</strong>
+
+      <label>
+        طريقة إضافة الصورة
+        <select name="imageMode" class="image-mode">
+          <option value="url">إضافة رابط صورة</option>
+          <option value="upload">رفع صورة من الجهاز</option>
+        </select>
+      </label>
+
+      <div class="image-url-field">
+        <label>
+          رابط الصورة
+          <input
+            name="image"
+            type="url"
+            placeholder="https://example.com/image.jpg"
+            value="${esc(currentImage)}"
+          >
+        </label>
+      </div>
+
+      <div class="image-upload-field hidden">
+        <label>
+          اختر صورة من جهازك
+          <input
+            name="imageFile"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+          >
+        </label>
+        <small>الحد الأقصى لحجم الصورة 5 ميجابايت.</small>
+      </div>
+
+      <div class="image-preview-wrap ${currentImage ? "" : "hidden"}">
+        <span>معاينة الصورة</span>
+        <img class="image-preview" src="${esc(currentImage)}" alt="معاينة الصورة">
+      </div>
+    </div>
+  `;
+}
+
+function setupImageEditor(form) {
+  const mode = form.querySelector(".image-mode");
+  const urlField = form.querySelector(".image-url-field");
+  const uploadField = form.querySelector(".image-upload-field");
+  const fileInput = form.querySelector('[name="imageFile"]');
+  const urlInput = form.querySelector('[name="image"]');
+  const previewWrap = form.querySelector(".image-preview-wrap");
+  const preview = form.querySelector(".image-preview");
+
+  function updateMode() {
+    const upload = mode.value === "upload";
+    urlField.classList.toggle("hidden", upload);
+    uploadField.classList.toggle("hidden", !upload);
+  }
+
+  function showPreview(src) {
+    if (!src) {
+      previewWrap.classList.add("hidden");
+      preview.removeAttribute("src");
+      return;
+    }
+
+    preview.src = src;
+    previewWrap.classList.remove("hidden");
+  }
+
+  mode.addEventListener("change", updateMode);
+
+  urlInput.addEventListener("input", () => {
+    if (mode.value === "url") showPreview(urlInput.value.trim());
+  });
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast("الملف المحدد ليس صورة.");
+      fileInput.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast("حجم الصورة أكبر من 5 ميجابايت.");
+      fileInput.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => showPreview(reader.result);
+    reader.readAsDataURL(file);
+  });
+
+  if (urlInput.value) showPreview(urlInput.value);
+  updateMode();
+}
+
+function openEditor(type, item = null) {
+  kind = type;
+  editing = item;
+
+  const isS = type === "scholarships";
+  const isB = type === "banners";
+  const isA = type === "articles";
+
+  $("#editorTitle").textContent =
+    (item ? "تعديل " : "إضافة ") +
+    (isS ? "منحة" : isB ? "بنر" : "مقال");
+
+  let html = "";
+
+  if (isS) {
+    html =
+      field("اسم المنحة", "title", item?.title, "text", true) +
+      field("الدولة", "country", item?.country, "text", true) +
+      field("الجامعة / الجهة", "university", item?.university) +
+      degreeOptions(getDegrees(item?.degree)) +
+
+      `<label>
+        نوع التمويل
+        <select name="funding">
+          <option value="ممولة بالكامل">ممولة بالكامل</option>
+          <option value="تمويل جزئي">تمويل جزئي</option>
+          <option value="غير محدد">غير محدد</option>
+        </select>
+      </label>` +
+
+      field("آخر موعد للتقديم", "deadline", item?.deadline, "date") +
+      imageFields(item, type) +
+      field("رابط التقديم الرسمي", "applyUrl", item?.applyUrl, "url", true) +
+      area("وصف المنحة", "description", item?.description) +
+      area("الشروط والأوراق المطلوبة", "requirements", item?.requirements) +
+      field("متطلبات اللغة", "language", item?.language) +
+
+      `<label>
+        حالة المنحة
+        <select name="status">
+          <option value="مفتوحة">مفتوحة</option>
+          <option value="قريباً">قريباً</option>
+          <option value="مغلقة">مغلقة</option>
+        </select>
+      </label>`;
+  }
+
+  if (isB) {
+    html =
+      field("عنوان البنر", "title", item?.title, "text", true) +
+      imageFields(item, type) +
+      field("الرابط عند الضغط", "link", item?.link, "url") +
+      field("ترتيب الظهور (الأصغر أولاً)", "order", item?.order ?? 0, "number") +
+      `<label class="check-label">
+        <input type="checkbox" name="active" ${item?.active !== false ? "checked" : ""}>
+        إظهار البنر في الموقع
+      </label>`;
+  }
+
+  if (isA) {
+    html =
+      field("عنوان المقال", "title", item?.title, "text", true) +
+      area("محتوى المقال", "body", item?.body);
+  }
+
+  $("#editorForm").innerHTML =
+    html +
+    `<button class="btn btn-primary full" type="submit">حفظ البيانات</button>
+     <div class="form-message" id="editorMessage"></div>`;
+
+  const form = $("#editorForm");
+
+  if (item?.funding) form.elements.funding.value = item.funding;
+  if (item?.status) form.elements.status.value = item.status;
+
+  if (isS || isB) setupImageEditor(form);
+
+  $("#editorModal").classList.remove("hidden");
+}
+
+$("#addScholarshipBtn").onclick = () => openEditor("scholarships");
+$("#addBannerBtn").onclick = () => openEditor("banners");
+$("#addArticleBtn").onclick = () => openEditor("articles");
+
+document.body.addEventListener("click", e => {
+  const edit = e.target.closest("[data-edit]");
+  const del = e.target.closest("[data-delete]");
+
+  if (edit) {
+    const arr = {
+      scholarships,
+      banners,
+      articles
+    }[edit.dataset.edit];
+
+    openEditor(
+      edit.dataset.edit,
+      arr.find(x => x.id === edit.dataset.id)
+    );
+  }
+
+  if (del) removeItem(del.dataset.delete, del.dataset.id);
+});
+
+async function removeItem(type, id) {
+  if (!confirm("هل أنت متأكد من الحذف؟")) return;
+
+  try {
+    await deleteDoc(doc(db, type, id));
+    toast("تم الحذف بنجاح");
+    await loadAll();
+  } catch (e) {
+    console.error(e);
+    toast("تعذر الحذف");
+  }
+}
+
+async function uploadImage(file, folder) {
+  if (!file) return "";
+
+  if (!file.type.startsWith("image/")) {
+    throw new Error("الملف المحدد ليس صورة.");
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("حجم الصورة أكبر من 5 ميجابايت.");
+  }
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const path = `${folder}/${Date.now()}-${safeName}`;
+  const storageRef = ref(storage, path);
+
+  await uploadBytes(storageRef, file, {
+    contentType: file.type
+  });
+
+  return await getDownloadURL(storageRef);
+}
+
+$("#editorForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  if (!requireFirebase()) return;
+
+  const form = e.currentTarget;
+  const message = $("#editorMessage");
+  const submitButton = form.querySelector('button[type="submit"]');
+
+  message.textContent = "";
+
+  const data = new FormData(form);
+  const obj = {};
+
+  for (const [key, value] of data.entries()) {
+    if (key !== "imageFile" && key !== "imageMode" && key !== "degree") {
+      obj[key] = value;
+    }
+  }
+
+  if (kind === "scholarships") {
+    obj.degree = data.getAll("degree");
+    obj.order = 0;
+    obj.createdAt = editing?.createdAt || serverTimestamp();
+  }
+
+  if (kind === "banners") {
+    obj.order = Number(obj.order || 0);
+    obj.active = form.elements.active.checked;
+  }
+
+  if (kind === "articles") {
+    obj.createdAt = editing?.createdAt || serverTimestamp();
+  }
+
+  if (kind === "scholarships" || kind === "banners") {
+    const mode = form.elements.imageMode.value;
+    const file = form.elements.imageFile.files[0];
+
+    try {
+      if (mode === "upload" && file) {
+        submitButton.disabled = true;
+        submitButton.textContent = "جارٍ رفع الصورة...";
+
+        obj.image = await uploadImage(
+          file,
+          kind === "scholarships" ? "scholarships" : "banners"
+        );
+      } else {
+        obj.image = form.elements.image.value.trim() || editing?.image || "";
+      }
+
+      if (!obj.image) {
+        message.textContent = "أضف رابط صورة أو ارفع صورة من جهازك.";
+        submitButton.disabled = false;
+        submitButton.textContent = "حفظ البيانات";
+        return;
+      }
+    } catch (error) {
+      console.error(error);
+      message.textContent = error.message || "تعذر رفع الصورة.";
+      submitButton.disabled = false;
+      submitButton.textContent = "حفظ البيانات";
+      return;
+    }
+  }
+
+  if (kind === "scholarships" && obj.degree.length === 0) {
+    message.textContent = "اختر درجة علمية واحدة على الأقل.";
+    return;
+  }
+
+  try {
+    submitButton.disabled = true;
+    submitButton.textContent = "جارٍ الحفظ...";
+
+    if (editing) {
+      await updateDoc(doc(db, kind, editing.id), obj);
+    } else {
+      await addDoc(collection(db, kind), obj);
+    }
+
+    $("#editorModal").classList.add("hidden");
+    toast("تم حفظ البيانات بنجاح");
+    await loadAll();
+
+  } catch (error) {
+    console.error(error);
+    message.textContent =
+      "حدث خطأ أثناء الحفظ. تحقق من إعدادات Firebase وقواعد الوصول.";
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "حفظ البيانات";
+  }
+});
+
+document.querySelectorAll("[data-close]").forEach(button => {
+  button.onclick = () => {
+    $("#" + button.dataset.close).classList.add("hidden");
+  };
+});
+
+$("#settingsForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  if (!requireFirebase()) return;
+
+  try {
+    await setDoc(doc(db, "settings", "general"), {
+      siteName: $("#siteName").value,
+      siteDescription: $("#siteDescription").value,
+      siteLogo: $("#siteLogo").value,
+      contactEmail: $("#contactEmail").value
+    }, { merge: true });
+
+    $("#settingsMessage").textContent = "تم حفظ الإعدادات.";
+  } catch (e) {
+    $("#settingsMessage").textContent = "تعذر الحفظ.";
+  }
+});
+
+$("#logoutBtn").onclick = () => signOut(auth).then(() => location.reload());
+
+$("#adminLoginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  if (!requireFirebase()) return;
+
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      $("#adminLoginEmail").value,
+      $("#adminLoginPassword").value
+    );
+  } catch (err) {
+    $("#adminLoginError").textContent =
+      "بيانات الدخول غير صحيحة أو لم يتم تفعيل الحساب.";
+  }
+});
+
+if (firebaseReady) {
+  onAuthStateChanged(auth, user => {
+    if (user) {
+      $("#adminLoginScreen").classList.add("hidden");
+      $("#adminApp").classList.remove("hidden");
+      $("#adminUserEmail").textContent = user.email || "";
+
+      loadAll().catch(error => {
+        console.error(error);
+        toast("تحقق من إعدادات Firestore");
+      });
+    } else {
+      $("#adminLoginScreen").classList.remove("hidden");
+      $("#adminApp").classList.add("hidden");
+    }
+  });
+} else {
+  $("#adminLoginError").textContent =
+    "أكمل إعداد Firebase في firebase-config.js أولاً.";
+}
