@@ -26,6 +26,12 @@ import {
   getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
+/* =========================================
+   إعدادات المدير والحماية
+========================================= */
+
+const ADMIN_UID = "xYvjwdoysTUXRtncsPJb9XBQrnX2";
+
 const $ = s => document.querySelector(s);
 
 let scholarships = [];
@@ -33,6 +39,7 @@ let banners = [];
 let articles = [];
 let editing = null;
 let kind = "scholarships";
+let currentAdmin = false;
 
 const degrees = [
   "بكالوريوس",
@@ -50,10 +57,17 @@ const titles = {
   settings: "إعدادات الموقع"
 };
 
+/* =========================================
+   أدوات مساعدة
+========================================= */
+
 function toast(message) {
   const t = $("#toast");
+  if (!t) return;
+
   t.textContent = message;
   t.classList.add("show");
+
   setTimeout(() => t.classList.remove("show"), 3000);
 }
 
@@ -67,13 +81,37 @@ function esc(value = "") {
   }[c]));
 }
 
+function isAdminUser(user) {
+  return !!user && user.uid === ADMIN_UID;
+}
+
+function requireAdmin() {
+  if (!firebaseReady) {
+    toast("أكمل إعداد Firebase أولاً.");
+    return false;
+  }
+
+  if (!currentAdmin || !isAdminUser(auth.currentUser)) {
+    toast("ليس لديك صلاحية الدخول إلى لوحة الإدارة.");
+    return false;
+  }
+
+  return true;
+}
+
 function getDegrees(value) {
   if (Array.isArray(value)) return value;
   if (typeof value === "string" && value) return [value];
   return [];
 }
 
+/* =========================================
+   التنقل بين أقسام الإدارة
+========================================= */
+
 function showTab(tab) {
+  if (!requireAdmin()) return;
+
   document.querySelectorAll(".admin-tab").forEach(x => {
     x.classList.toggle("active", x.id === "tab-" + tab);
   });
@@ -82,44 +120,73 @@ function showTab(tab) {
     x.classList.toggle("active", x.dataset.tab === tab);
   });
 
-  $("#adminPageTitle").textContent = titles[tab];
+  if ($("#adminPageTitle")) {
+    $("#adminPageTitle").textContent = titles[tab] || "لوحة الإدارة";
+  }
 }
 
 document.querySelectorAll(".admin-nav button").forEach(button => {
-  button.addEventListener("click", () => showTab(button.dataset.tab));
+  button.addEventListener("click", () => {
+    showTab(button.dataset.tab);
+  });
 });
 
 document.querySelectorAll("[data-go]").forEach(button => {
-  button.addEventListener("click", () => showTab(button.dataset.go));
+  button.addEventListener("click", () => {
+    showTab(button.dataset.go);
+  });
 });
 
-function requireFirebase() {
-  if (!firebaseReady) {
-    toast("أكمل إعداد Firebase أولاً.");
-    return false;
-  }
-  return true;
-}
+/* =========================================
+   تحميل البيانات
+========================================= */
 
 async function loadAll() {
-  if (!requireFirebase()) return;
+  if (!requireAdmin()) return;
 
   const [s, b, a] = await Promise.all([
-    getDocs(query(collection(db, "scholarships"), orderBy("createdAt", "desc"))),
-    getDocs(query(collection(db, "banners"), orderBy("order", "asc"))),
-    getDocs(query(collection(db, "articles"), orderBy("createdAt", "desc")))
+    getDocs(query(
+      collection(db, "scholarships"),
+      orderBy("createdAt", "desc")
+    )),
+    getDocs(query(
+      collection(db, "banners"),
+      orderBy("order", "asc")
+    )),
+    getDocs(query(
+      collection(db, "articles"),
+      orderBy("createdAt", "desc")
+    ))
   ]);
 
-  scholarships = s.docs.map(d => ({ id: d.id, ...d.data() }));
-  banners = b.docs.map(d => ({ id: d.id, ...d.data() }));
-  articles = a.docs.map(d => ({ id: d.id, ...d.data() }));
+  scholarships = s.docs.map(d => ({
+    id: d.id,
+    ...d.data()
+  }));
+
+  banners = b.docs.map(d => ({
+    id: d.id,
+    ...d.data()
+  }));
+
+  articles = a.docs.map(d => ({
+    id: d.id,
+    ...d.data()
+  }));
 
   renderAll();
 }
 
+/* =========================================
+   عرض البيانات
+========================================= */
+
 function renderAll() {
+  if (!requireAdmin()) return;
+
   $("#statScholarships").textContent = scholarships.length;
-  $("#statBanners").textContent = banners.filter(x => x.active !== false).length;
+  $("#statBanners").textContent =
+    banners.filter(x => x.active !== false).length;
   $("#statArticles").textContent = articles.length;
 
   $("#scholarshipTable").innerHTML = scholarships.map(s => {
@@ -132,13 +199,24 @@ function renderAll() {
         <td>${esc(degreeText)}</td>
         <td>${esc(s.deadline || "—")}</td>
         <td>
-          <span class="status ${s.status === "مغلقة" ? "status-closed" : s.status === "قريباً" ? "status-soon" : "status-open"}">
+          <span class="status ${
+            s.status === "مغلقة"
+              ? "status-closed"
+              : s.status === "قريباً"
+                ? "status-soon"
+                : "status-open"
+          }">
             ${esc(s.status || "مفتوحة")}
           </span>
         </td>
         <td>
-          <button class="table-action" data-edit="scholarships" data-id="${s.id}">تعديل</button>
-          <button class="table-action danger" data-delete="scholarships" data-id="${s.id}">حذف</button>
+          <button class="table-action"
+            data-edit="scholarships"
+            data-id="${esc(s.id)}">تعديل</button>
+
+          <button class="table-action danger"
+            data-delete="scholarships"
+            data-id="${esc(s.id)}">حذف</button>
         </td>
       </tr>
     `;
@@ -147,32 +225,62 @@ function renderAll() {
   $("#bannerAdminList").innerHTML = banners.map(b => `
     <div class="banner-admin-card">
       <img src="${esc(b.image || "")}" alt="">
+
       <div class="banner-admin-info">
         <strong>${esc(b.title || "بنر بدون عنوان")}</strong>
-        <small>الترتيب: ${b.order || 0} · ${b.active === false ? "مخفي" : "ظاهر"}</small>
+        <small>
+          الترتيب: ${Number(b.order || 0)}
+          · ${b.active === false ? "مخفي" : "ظاهر"}
+        </small>
       </div>
-      <button class="table-action" data-edit="banners" data-id="${b.id}">تعديل</button>
-      <button class="table-action danger" data-delete="banners" data-id="${b.id}">حذف</button>
+
+      <button class="table-action"
+        data-edit="banners"
+        data-id="${esc(b.id)}">تعديل</button>
+
+      <button class="table-action danger"
+        data-delete="banners"
+        data-id="${esc(b.id)}">حذف</button>
     </div>
   `).join("") || '<p class="muted">لم تتم إضافة بنرات بعد.</p>';
 
   $("#articleTable").innerHTML = articles.map(a => `
     <tr>
       <td>${esc(a.title)}</td>
-      <td>${a.createdAt?.toDate ? a.createdAt.toDate().toLocaleDateString("ar") : "—"}</td>
       <td>
-        <button class="table-action" data-edit="articles" data-id="${a.id}">تعديل</button>
-        <button class="table-action danger" data-delete="articles" data-id="${a.id}">حذف</button>
+        ${
+          a.createdAt?.toDate
+            ? esc(a.createdAt.toDate().toLocaleDateString("ar"))
+            : "—"
+        }
+      </td>
+      <td>
+        <button class="table-action"
+          data-edit="articles"
+          data-id="${esc(a.id)}">تعديل</button>
+
+        <button class="table-action danger"
+          data-delete="articles"
+          data-id="${esc(a.id)}">حذف</button>
       </td>
     </tr>
   `).join("") || '<tr><td colspan="3">لا توجد مقالات بعد.</td></tr>';
 }
 
+/* =========================================
+   حقول المحرر
+========================================= */
+
 function field(label, name, value = "", type = "text", required = false) {
   return `
     <label>
       ${label}
-      <input name="${name}" type="${type}" value="${esc(value || "")}" ${required ? "required" : ""}>
+      <input
+        name="${name}"
+        type="${type}"
+        value="${esc(value || "")}"
+        ${required ? "required" : ""}
+      >
     </label>
   `;
 }
@@ -209,12 +317,18 @@ function degreeOptions(selected = []) {
   `;
 }
 
+/* =========================================
+   محرر الصور
+========================================= */
+
 function imageFields(item, type) {
   const currentImage = item?.image || "";
 
   return `
     <div class="image-editor">
-      <strong>صورة ${type === "scholarships" ? "المنحة" : "البنر"}</strong>
+      <strong>
+        صورة ${type === "scholarships" ? "المنحة" : "البنر"}
+      </strong>
 
       <label>
         طريقة إضافة الصورة
@@ -250,7 +364,11 @@ function imageFields(item, type) {
 
       <div class="image-preview-wrap ${currentImage ? "" : "hidden"}">
         <span>معاينة الصورة</span>
-        <img class="image-preview" src="${esc(currentImage)}" alt="معاينة الصورة">
+        <img
+          class="image-preview"
+          src="${esc(currentImage)}"
+          alt="معاينة الصورة"
+        >
       </div>
     </div>
   `;
@@ -285,7 +403,9 @@ function setupImageEditor(form) {
   mode.addEventListener("change", updateMode);
 
   urlInput.addEventListener("input", () => {
-    if (mode.value === "url") showPreview(urlInput.value.trim());
+    if (mode.value === "url") {
+      showPreview(urlInput.value.trim());
+    }
   });
 
   fileInput.addEventListener("change", () => {
@@ -305,6 +425,7 @@ function setupImageEditor(form) {
     }
 
     const reader = new FileReader();
+
     reader.onload = () => showPreview(reader.result);
     reader.readAsDataURL(file);
   });
@@ -313,7 +434,13 @@ function setupImageEditor(form) {
   updateMode();
 }
 
+/* =========================================
+   فتح محرر الإضافة والتعديل
+========================================= */
+
 function openEditor(type, item = null) {
+  if (!requireAdmin()) return;
+
   kind = type;
   editing = item;
 
@@ -366,8 +493,13 @@ function openEditor(type, item = null) {
       imageFields(item, type) +
       field("الرابط عند الضغط", "link", item?.link, "url") +
       field("ترتيب الظهور (الأصغر أولاً)", "order", item?.order ?? 0, "number") +
+
       `<label class="check-label">
-        <input type="checkbox" name="active" ${item?.active !== false ? "checked" : ""}>
+        <input
+          type="checkbox"
+          name="active"
+          ${item?.active !== false ? "checked" : ""}
+        >
         إظهار البنر في الموقع
       </label>`;
   }
@@ -393,11 +525,29 @@ function openEditor(type, item = null) {
   $("#editorModal").classList.remove("hidden");
 }
 
-$("#addScholarshipBtn").onclick = () => openEditor("scholarships");
-$("#addBannerBtn").onclick = () => openEditor("banners");
-$("#addArticleBtn").onclick = () => openEditor("articles");
+/* =========================================
+   أزرار الإضافة
+========================================= */
+
+$("#addScholarshipBtn").onclick = () => {
+  if (requireAdmin()) openEditor("scholarships");
+};
+
+$("#addBannerBtn").onclick = () => {
+  if (requireAdmin()) openEditor("banners");
+};
+
+$("#addArticleBtn").onclick = () => {
+  if (requireAdmin()) openEditor("articles");
+};
+
+/* =========================================
+   أزرار التعديل والحذف
+========================================= */
 
 document.body.addEventListener("click", e => {
+  if (!requireAdmin()) return;
+
   const edit = e.target.closest("[data-edit]");
   const del = e.target.closest("[data-delete]");
 
@@ -408,29 +558,46 @@ document.body.addEventListener("click", e => {
       articles
     }[edit.dataset.edit];
 
-    openEditor(
-      edit.dataset.edit,
-      arr.find(x => x.id === edit.dataset.id)
-    );
+    if (!arr) return;
+
+    const item = arr.find(x => x.id === edit.dataset.id);
+
+    if (item) {
+      openEditor(edit.dataset.edit, item);
+    }
   }
 
-  if (del) removeItem(del.dataset.delete, del.dataset.id);
+  if (del) {
+    removeItem(del.dataset.delete, del.dataset.id);
+  }
 });
 
 async function removeItem(type, id) {
+  if (!requireAdmin()) return;
+
   if (!confirm("هل أنت متأكد من الحذف؟")) return;
 
   try {
     await deleteDoc(doc(db, type, id));
+
     toast("تم الحذف بنجاح");
     await loadAll();
+
   } catch (e) {
     console.error(e);
-    toast("تعذر الحذف");
+    toast("تعذر الحذف. تحقق من الصلاحيات.");
   }
 }
 
+/* =========================================
+   رفع الصور
+========================================= */
+
 async function uploadImage(file, folder) {
+  if (!requireAdmin()) {
+    throw new Error("ليس لديك صلاحية رفع الصور.");
+  }
+
   if (!file) return "";
 
   if (!file.type.startsWith("image/")) {
@@ -452,10 +619,14 @@ async function uploadImage(file, folder) {
   return await getDownloadURL(storageRef);
 }
 
+/* =========================================
+   حفظ بيانات المحرر
+========================================= */
+
 $("#editorForm").addEventListener("submit", async e => {
   e.preventDefault();
 
-  if (!requireFirebase()) return;
+  if (!requireAdmin()) return;
 
   const form = e.currentTarget;
   const message = $("#editorMessage");
@@ -467,7 +638,11 @@ $("#editorForm").addEventListener("submit", async e => {
   const obj = {};
 
   for (const [key, value] of data.entries()) {
-    if (key !== "imageFile" && key !== "imageMode" && key !== "degree") {
+    if (
+      key !== "imageFile" &&
+      key !== "imageMode" &&
+      key !== "degree"
+    ) {
       obj[key] = value;
     }
   }
@@ -500,21 +675,22 @@ $("#editorForm").addEventListener("submit", async e => {
           file,
           kind === "scholarships" ? "scholarships" : "banners"
         );
+
       } else {
-        obj.image = form.elements.image.value.trim() || editing?.image || "";
+        obj.image =
+          form.elements.image.value.trim() ||
+          editing?.image ||
+          "";
       }
 
       if (!obj.image) {
         message.textContent = "أضف رابط صورة أو ارفع صورة من جهازك.";
-        submitButton.disabled = false;
-        submitButton.textContent = "حفظ البيانات";
         return;
       }
+
     } catch (error) {
       console.error(error);
       message.textContent = error.message || "تعذر رفع الصورة.";
-      submitButton.disabled = false;
-      submitButton.textContent = "حفظ البيانات";
       return;
     }
   }
@@ -535,29 +711,42 @@ $("#editorForm").addEventListener("submit", async e => {
     }
 
     $("#editorModal").classList.add("hidden");
+
     toast("تم حفظ البيانات بنجاح");
+
     await loadAll();
 
   } catch (error) {
     console.error(error);
+
     message.textContent =
       "حدث خطأ أثناء الحفظ. تحقق من إعدادات Firebase وقواعد الوصول.";
+
   } finally {
     submitButton.disabled = false;
     submitButton.textContent = "حفظ البيانات";
   }
 });
 
+/* =========================================
+   إغلاق النوافذ
+========================================= */
+
 document.querySelectorAll("[data-close]").forEach(button => {
   button.onclick = () => {
-    $("#" + button.dataset.close).classList.add("hidden");
+    const target = $("#" + button.dataset.close);
+    if (target) target.classList.add("hidden");
   };
 });
+
+/* =========================================
+   إعدادات الموقع
+========================================= */
 
 $("#settingsForm").addEventListener("submit", async e => {
   e.preventDefault();
 
-  if (!requireFirebase()) return;
+  if (!requireAdmin()) return;
 
   try {
     await setDoc(doc(db, "settings", "general"), {
@@ -568,47 +757,115 @@ $("#settingsForm").addEventListener("submit", async e => {
     }, { merge: true });
 
     $("#settingsMessage").textContent = "تم حفظ الإعدادات.";
+
   } catch (e) {
+    console.error(e);
     $("#settingsMessage").textContent = "تعذر الحفظ.";
   }
 });
 
-$("#logoutBtn").onclick = () => signOut(auth).then(() => location.reload());
+/* =========================================
+   تسجيل الخروج
+========================================= */
+
+$("#logoutBtn").onclick = async () => {
+  try {
+    await signOut(auth);
+    location.reload();
+  } catch (error) {
+    console.error(error);
+    toast("تعذر تسجيل الخروج.");
+  }
+};
+
+/* =========================================
+   تسجيل دخول المدير
+========================================= */
 
 $("#adminLoginForm").addEventListener("submit", async e => {
   e.preventDefault();
 
-  if (!requireFirebase()) return;
+  if (!firebaseReady) {
+    $("#adminLoginError").textContent =
+      "أكمل إعداد Firebase في firebase-config.js أولاً.";
+    return;
+  }
+
+  const email = $("#adminLoginEmail").value.trim();
+  const password = $("#adminLoginPassword").value;
+
+  $("#adminLoginError").textContent = "";
 
   try {
-    await signInWithEmailAndPassword(
+    const credential = await signInWithEmailAndPassword(
       auth,
-      $("#adminLoginEmail").value,
-      $("#adminLoginPassword").value
+      email,
+      password
     );
+
+    if (!isAdminUser(credential.user)) {
+      await signOut(auth);
+
+      $("#adminLoginError").textContent =
+        "هذا الحساب ليس لديه صلاحية دخول لوحة الإدارة.";
+
+      return;
+    }
+
   } catch (err) {
+    console.error(err);
+
     $("#adminLoginError").textContent =
       "بيانات الدخول غير صحيحة أو لم يتم تفعيل الحساب.";
   }
 });
 
+/* =========================================
+   التحقق من جلسة المستخدم
+========================================= */
+
 if (firebaseReady) {
-  onAuthStateChanged(auth, user => {
-    if (user) {
+  onAuthStateChanged(auth, async user => {
+    if (user && isAdminUser(user)) {
+      currentAdmin = true;
+
       $("#adminLoginScreen").classList.add("hidden");
       $("#adminApp").classList.remove("hidden");
+
       $("#adminUserEmail").textContent = user.email || "";
 
-      loadAll().catch(error => {
+      try {
+        await loadAll();
+      } catch (error) {
         console.error(error);
-        toast("تحقق من إعدادات Firestore");
-      });
+        toast("تعذر تحميل البيانات. تحقق من قواعد Firestore.");
+      }
+
     } else {
+      currentAdmin = false;
+
       $("#adminLoginScreen").classList.remove("hidden");
       $("#adminApp").classList.add("hidden");
+
+      if (user) {
+        $("#adminLoginError").textContent =
+          "هذا الحساب مخصص للطلاب ولا يملك صلاحية الإدارة.";
+
+        try {
+          await signOut(auth);
+        } catch (error) {
+          console.error(error);
+        }
+      }
     }
   });
+
 } else {
+  currentAdmin = false;
+
+  $("#adminLoginScreen").classList.remove("hidden");
+  $("#adminApp").classList.add("hidden");
+
   $("#adminLoginError").textContent =
     "أكمل إعداد Firebase في firebase-config.js أولاً.";
 }
