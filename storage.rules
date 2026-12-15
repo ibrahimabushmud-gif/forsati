@@ -6,7 +6,7 @@ service firebase.storage {
 
     function isAdmin() {
       return request.auth != null
-        && request.auth.uid == "ADMIN_UID";
+        && request.auth.uid == "xYvjwdoysTUXRtncsPJb9XBQrnX2";
     }
 
     match /banners/{allPaths=**} {
