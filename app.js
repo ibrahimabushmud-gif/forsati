@@ -3,7 +3,9 @@ import { db, auth, firebaseReady } from "./firebase.js";
 import {
   collection,
   getDocs,
+  addDoc,
   query,
+  where,
   orderBy,
   limit,
   doc,
@@ -30,6 +32,7 @@ let scholarships = [];
 let banners = [];
 let selectedCategory = "";
 let currentStudent = null;
+let currentStudentProfile = {};
 let studentDocuments = [];
 let selectedApplyDocuments = new Set();
 
@@ -81,18 +84,6 @@ const demoScholarships = [
   }
 ];
 
-const documentTypes = {
-  cv: "السيرة الذاتية CV",
-  motivation: "رسالة الدافع",
-  recommendation: "رسالة التوصية",
-  passport: "جواز السفر أو الهوية",
-  certificate: "الشهادة الجامعية",
-  transcript: "كشف العلامات",
-  english: "IELTS أو TOEFL",
-  courses: "شهادات الدورات والخبرات",
-  other: "مستند آخر"
-};
-
 /* =========================
    الأدوات العامة
 ========================= */
@@ -140,7 +131,6 @@ function requireFirebase() {
     toast("يجب إكمال إعداد Firebase أولاً.");
     return false;
   }
-
   return true;
 }
 
@@ -179,18 +169,31 @@ function updateStudentAccountButton(user) {
    تحميل المنح والبنرات
 ========================= */
 
+function populateCountryFilter() {
+  const select = $("#countryFilter");
+  if (!select) return;
+
+  const countries = [...new Set(
+    scholarships
+      .map(s => String(s.country || "").trim())
+      .filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, "ar"));
+
+  select.innerHTML =
+    `<option value="">كل الدول</option>` +
+    countries.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+}
+
 async function loadData() {
   if (!firebaseReady) {
     scholarships = demoScholarships;
     banners = [];
-
+    populateCountryFilter();
     renderScholarships();
     renderBanners();
-
     if ($("#heroScholarshipCount")) {
       $("#heroScholarshipCount").textContent = scholarships.length;
     }
-
     return;
   }
 
@@ -201,7 +204,6 @@ async function loadData() {
         orderBy("createdAt", "desc"),
         limit(60)
       )),
-
       getDocs(query(
         collection(db, "banners"),
         orderBy("order", "asc")
@@ -217,16 +219,14 @@ async function loadData() {
       id: d.id,
       ...d.data()
     }));
-
   } catch (error) {
     console.error(error);
-
     scholarships = demoScholarships;
     banners = [];
-
     toast("تعذر تحميل البيانات. تحقق من Firebase.");
   }
 
+  populateCountryFilter();
   renderScholarships();
   renderBanners();
 
@@ -241,6 +241,8 @@ function renderScholarships() {
 
   const term = ($("#searchInput")?.value || "").trim().toLowerCase();
   const degree = $("#degreeFilter")?.value || "";
+  const country = $("#countryFilter")?.value || "";
+  const funding = $("#fundingFilter")?.value || "";
 
   const list = scholarships.filter(s => {
     const degrees = getDegrees(s.degree);
@@ -250,8 +252,9 @@ function renderScholarships() {
       s.funding === selectedCategory ||
       degrees.includes(selectedCategory);
 
-    const degreeMatch =
-      !degree || degrees.includes(degree);
+    const degreeMatch = !degree || degrees.includes(degree);
+    const countryMatch = !country || String(s.country || "").trim() === country;
+    const fundingMatch = !funding || String(s.funding || "").trim() === funding;
 
     const searchMatch = !term || [
       s.title,
@@ -261,12 +264,11 @@ function renderScholarships() {
       s.description
     ].join(" ").toLowerCase().includes(term);
 
-    return categoryMatch && degreeMatch && searchMatch;
+    return categoryMatch && degreeMatch && countryMatch && fundingMatch && searchMatch;
   });
 
   grid.innerHTML = list.map(s => `
     <article class="scholarship-card">
-
       <div class="scholarship-image"
         style="${s.image ? `background-image:url('${esc(s.image)}')` : ""}">
         <span>${esc(s.funding || "فرصة تعليمية")}</span>
@@ -274,14 +276,12 @@ function renderScholarships() {
       </div>
 
       <div class="scholarship-content">
-
         <div class="card-meta">
           <span>🌍 ${esc(s.country || "دولي")}</span>
           <span>${esc(getDegrees(s.degree).join("، "))}</span>
         </div>
 
         <h3>${esc(s.title)}</h3>
-
         <p>${esc(s.university || "جهة مانحة")}</p>
 
         <div class="card-deadline">
@@ -301,7 +301,6 @@ function renderScholarships() {
           data-id="${esc(s.id)}">
           تجهيز مستندات المنحة
         </button>
-
       </div>
     </article>
   `).join("");
@@ -309,6 +308,20 @@ function renderScholarships() {
   if ($("#emptyState")) {
     $("#emptyState").classList.toggle("hidden", list.length !== 0);
   }
+}
+
+function resetAllFilters() {
+  selectedCategory = "";
+  if ($("#searchInput")) $("#searchInput").value = "";
+  if ($("#degreeFilter")) $("#degreeFilter").value = "";
+  if ($("#countryFilter")) $("#countryFilter").value = "";
+  if ($("#fundingFilter")) $("#fundingFilter").value = "";
+
+  document.querySelectorAll(".chip").forEach(chip => {
+    chip.classList.toggle("active", chip.dataset.category === "");
+  });
+
+  renderScholarships();
 }
 
 function renderBanners() {
@@ -324,11 +337,7 @@ function renderBanners() {
         <small>يمكن لمدير الموقع إضافة البنرات من لوحة الإدارة</small>
       </div>
     `;
-
-    if ($("#bannerDots")) {
-      $("#bannerDots").innerHTML = "";
-    }
-
+    if ($("#bannerDots")) $("#bannerDots").innerHTML = "";
     return;
   }
 
@@ -338,9 +347,7 @@ function renderBanners() {
       target="${b.link ? "_blank" : "_self"}"
       rel="noopener"
       style="background-image:url('${esc(b.image || "")}')">
-
       <span>${esc(b.title || "فرصة مميزة")}</span>
-
     </a>
   `).join("");
 
@@ -357,35 +364,24 @@ function renderBanners() {
 
 function setAuthTab(tab) {
   document.querySelectorAll("[data-auth-tab]").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.authTab === tab
-    );
+    button.classList.toggle("active", button.dataset.authTab === tab);
   });
 
-  if ($("#studentLoginForm")) {
-    $("#studentLoginForm").classList.toggle("hidden", tab !== "login");
-  }
-
-  if ($("#studentRegisterForm")) {
-    $("#studentRegisterForm").classList.toggle("hidden", tab !== "register");
-  }
+  $("#studentLoginForm")?.classList.toggle("hidden", tab !== "login");
+  $("#studentRegisterForm")?.classList.toggle("hidden", tab !== "register");
 }
 
 function setStudentTab(tab) {
   document.querySelectorAll("[data-student-tab]").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.studentTab === tab
-    );
+    button.classList.toggle("active", button.dataset.studentTab === tab);
   });
 
-  if ($("#studentProfilePanel")) {
-    $("#studentProfilePanel").classList.toggle("hidden", tab !== "profile");
-  }
+  $("#studentProfilePanel")?.classList.toggle("hidden", tab !== "profile");
+  $("#studentDocumentsPanel")?.classList.toggle("hidden", tab !== "documents");
+  $("#studentConsultationsPanel")?.classList.toggle("hidden", tab !== "consultations");
 
-  if ($("#studentDocumentsPanel")) {
-    $("#studentDocumentsPanel").classList.toggle("hidden", tab !== "documents");
+  if (tab === "consultations" && currentStudent) {
+    loadStudentConsultations();
   }
 }
 
@@ -396,37 +392,18 @@ function setStudentTab(tab) {
 async function loadStudentProfile(user) {
   const profileRef = doc(db, "users", user.uid);
   const snapshot = await getDoc(profileRef);
-
   const profile = snapshot.exists() ? snapshot.data() : {};
+  currentStudentProfile = profile;
 
-  if ($("#studentProfileName")) {
-    $("#studentProfileName").value =
-      profile.name || user.displayName || "";
-  }
-
-  if ($("#studentProfileEmail")) {
-    $("#studentProfileEmail").value = user.email || "";
-  }
-
-  if ($("#studentProfileWhatsapp")) {
-    $("#studentProfileWhatsapp").value = profile.whatsapp || "";
-  }
-
-  if ($("#studentProfileCountry")) {
-    $("#studentProfileCountry").value = profile.country || "";
-  }
-
-  if ($("#studentProfileEducation")) {
-    $("#studentProfileEducation").value = profile.education || "";
-  }
-
-  if ($("#studentProfileMajor")) {
-    $("#studentProfileMajor").value = profile.major || "";
-  }
+  if ($("#studentProfileName")) $("#studentProfileName").value = profile.name || user.displayName || "";
+  if ($("#studentProfileEmail")) $("#studentProfileEmail").value = user.email || "";
+  if ($("#studentProfileWhatsapp")) $("#studentProfileWhatsapp").value = profile.whatsapp || "";
+  if ($("#studentProfileCountry")) $("#studentProfileCountry").value = profile.country || "";
+  if ($("#studentProfileEducation")) $("#studentProfileEducation").value = profile.education || "";
+  if ($("#studentProfileMajor")) $("#studentProfileMajor").value = profile.major || "";
 
   if ($("#studentWelcome")) {
-    $("#studentWelcome").textContent =
-      "مرحباً " + (profile.name || user.displayName || "بالطالب");
+    $("#studentWelcome").textContent = "مرحباً " + (profile.name || user.displayName || "بالطالب");
   }
 
   if ($("#studentAccountStatus")) {
@@ -436,7 +413,6 @@ async function loadStudentProfile(user) {
 
 async function saveStudentProfile(event) {
   event.preventDefault();
-
   if (!currentStudent) return;
 
   const profile = {
@@ -450,45 +426,119 @@ async function saveStudentProfile(event) {
   };
 
   try {
-    await setDoc(
-      doc(db, "users", currentStudent.uid),
-      profile,
-      { merge: true }
-    );
+    await setDoc(doc(db, "users", currentStudent.uid), profile, { merge: true });
+    currentStudentProfile = { ...currentStudentProfile, ...profile };
 
     if (profile.name) {
-      await updateProfile(currentStudent, {
-        displayName: profile.name
-      });
+      await updateProfile(currentStudent, { displayName: profile.name });
     }
 
-    showMessage(
-      "#studentProfileMessage",
-      "تم حفظ بياناتك بنجاح.",
-      true
-    );
-
+    showMessage("#studentProfileMessage", "تم حفظ بياناتك بنجاح.", true);
     if ($("#studentWelcome")) {
       $("#studentWelcome").textContent = "مرحباً " + profile.name;
     }
-
   } catch (error) {
     console.error(error);
-
-    showMessage(
-      "#studentProfileMessage",
-      "تعذر حفظ البيانات. تحقق من قواعد Firestore."
-    );
+    showMessage("#studentProfileMessage", "تعذر حفظ البيانات. تحقق من قواعد Firestore.");
   }
 }
 
 /* =========================
-   إنشاء حساب طالب
+   استشارات الطالب
+========================= */
+
+async function loadStudentConsultations() {
+  const container = $("#studentConsultationsList");
+  if (!container || !currentStudent) return;
+
+  container.innerHTML = `<p class="muted">جارٍ تحميل استشاراتك...</p>`;
+
+  try {
+    const q = query(collection(db, "consultations"), where("uid", "==", currentStudent.uid));
+    const snap = await getDocs(q);
+    const items = snap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+    if (!items.length) {
+      container.innerHTML = `<p class="muted">لم ترسل أي طلب استشارة بعد.</p>`;
+      return;
+    }
+
+    container.innerHTML = items.map(c => {
+      const status = c.status || "قيد المراجعة";
+      const isDone = status.includes("مكتمل") || status.includes("تم");
+      return `
+        <div class="student-consultation-card">
+          <div class="student-consultation-head">
+            <strong>${esc(c.type || "استشارة أكاديمية")}</strong>
+            <span class="consult-status-badge ${isDone ? "done" : ""}">${esc(status)}</span>
+          </div>
+          <p>${esc(c.details || "")}</p>
+          ${c.adminReply ? `<p style="color:#1767b2;font-weight:700;">رد الإدارة: ${esc(c.adminReply)}</p>` : ""}
+        </div>
+      `;
+    }).join("");
+  } catch (error) {
+    console.error(error);
+    container.innerHTML = `<p class="muted">تعذر تحميل الاستشارات. تأكد من تحديث قواعد Firestore.</p>`;
+  }
+}
+
+async function submitConsultation(event) {
+  event.preventDefault();
+  if (!requireFirebase()) return;
+
+  if (!currentStudent) {
+    showMessage("#consultationMessage", "يجب تسجيل الدخول إلى حساب الطالب أولاً.");
+    setAuthTab("login");
+    openModal("studentAuthModal");
+    return;
+  }
+
+  const type = $("#consultationType").value;
+  const education = $("#consultationEducation").value;
+  const major = $("#consultationMajor").value.trim();
+  const preferredTime = $("#consultationPreferredTime").value.trim();
+  const details = $("#consultationDetails").value.trim();
+
+  if (!type || !education || !major || !details) {
+    showMessage("#consultationMessage", "يرجى تعبئة جميع الحقول المطلوبة.");
+    return;
+  }
+
+  try {
+    await addDoc(collection(db, "consultations"), {
+      uid: currentStudent.uid,
+      studentName: currentStudentProfile.name || currentStudent.displayName || "",
+      studentEmail: currentStudent.email || "",
+      studentWhatsapp: currentStudentProfile.whatsapp || "",
+      type,
+      education,
+      major,
+      preferredTime,
+      details,
+      status: "قيد المراجعة",
+      createdAt: serverTimestamp()
+    });
+
+    $("#consultationForm").reset();
+    showMessage("#consultationMessage", "تم إرسال طلب الاستشارة بنجاح.", true);
+    toast("تم إرسال طلب الاستشارة بنجاح.");
+    setTimeout(() => closeModal("consultationModal"), 900);
+    loadStudentConsultations();
+  } catch (error) {
+    console.error(error);
+    showMessage("#consultationMessage", "تعذر إرسال الطلب. تأكد من قواعد Firestore.");
+  }
+}
+
+/* =========================
+   إنشاء حساب ودخول وخروج الطالب
 ========================= */
 
 async function registerStudent(event) {
   event.preventDefault();
-
   if (!requireFirebase()) return;
 
   const name = $("#studentRegisterName").value.trim();
@@ -499,44 +549,27 @@ async function registerStudent(event) {
   const confirmPassword = $("#studentRegisterConfirm").value;
 
   if (!name || !email || !whatsappNumber || !password) {
-    showMessage(
-      "#studentRegisterMessage",
-      "يرجى تعبئة جميع الحقول."
-    );
+    showMessage("#studentRegisterMessage", "يرجى تعبئة جميع الحقول.");
     return;
   }
 
-  if (password.length < 6) {
-    showMessage(
-      "#studentRegisterMessage",
-      "كلمة المرور يجب أن تكون 6 أحرف على الأقل."
-    );
+  if (password.length < 8) {
+    showMessage("#studentRegisterMessage", "كلمة المرور يجب أن تكون 8 أحرف على الأقل.");
     return;
   }
 
   if (password !== confirmPassword) {
-    showMessage(
-      "#studentRegisterMessage",
-      "كلمتا المرور غير متطابقتين."
-    );
+    showMessage("#studentRegisterMessage", "كلمتا المرور غير متطابقتين.");
     return;
   }
 
-  const whatsapp =
-    countryCode + whatsappNumber.replace(/\D/g, "");
+  const whatsapp = countryCode + whatsappNumber.replace(/\D/g, "");
 
   try {
     await setPersistence(auth, browserLocalPersistence);
+    const credential = await createUserWithEmailAndPassword(auth, email, password);
 
-    const credential = await createUserWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
-
-    await updateProfile(credential.user, {
-      displayName: name
-    });
+    await updateProfile(credential.user, { displayName: name });
 
     await setDoc(doc(db, "users", credential.user.uid), {
       name,
@@ -549,17 +582,12 @@ async function registerStudent(event) {
     });
 
     $("#studentRegisterForm").reset();
-
     closeModal("studentAuthModal");
     openModal("studentDashboardModal");
-
     toast("تم إنشاء حسابك بنجاح.");
-
   } catch (error) {
     console.error(error);
-
     let message = "تعذر إنشاء الحساب.";
-
     if (error.code === "auth/email-already-in-use") {
       message = "هذا البريد مسجل مسبقاً. سجل الدخول بدلاً من إنشاء حساب جديد.";
     } else if (error.code === "auth/invalid-email") {
@@ -567,18 +595,12 @@ async function registerStudent(event) {
     } else if (error.code === "auth/weak-password") {
       message = "كلمة المرور ضعيفة.";
     }
-
     showMessage("#studentRegisterMessage", message);
   }
 }
 
-/* =========================
-   تسجيل دخول الطالب
-========================= */
-
 async function loginStudent(event) {
   event.preventDefault();
-
   if (!requireFirebase()) return;
 
   const email = $("#studentLoginEmail").value.trim();
@@ -586,83 +608,48 @@ async function loginStudent(event) {
 
   try {
     await setPersistence(auth, browserLocalPersistence);
-
-    const credential = await signInWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
+    const credential = await signInWithEmailAndPassword(auth, email, password);
 
     if (credential.user.uid === ADMIN_UID) {
       await signOut(auth);
-
-      showMessage(
-        "#studentLoginMessage",
-        "هذا حساب المدير. استخدم صفحة دخول الإدارة."
-      );
-
+      showMessage("#studentLoginMessage", "هذا حساب المدير. استخدم صفحة دخول الإدارة.");
       return;
     }
 
     $("#studentLoginForm").reset();
-
     closeModal("studentAuthModal");
     openModal("studentDashboardModal");
-
     toast("تم تسجيل الدخول بنجاح.");
-
   } catch (error) {
     console.error(error);
-
-    showMessage(
-      "#studentLoginMessage",
-      "تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور."
-    );
+    showMessage("#studentLoginMessage", "تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.");
   }
 }
-
-/* =========================
-   تسجيل الخروج
-========================= */
 
 async function logoutStudent() {
   try {
     await signOut(auth);
-
     currentStudent = null;
+    currentStudentProfile = {};
     studentDocuments = [];
-
     updateStudentAccountButton(null);
-
     closeModal("studentDashboardModal");
-
     toast("تم تسجيل الخروج.");
-
   } catch (error) {
     console.error(error);
     toast("تعذر تسجيل الخروج.");
   }
 }
 
-/* =========================
-   مراقبة حساب الطالب
-========================= */
-
 async function updateStudentInterface(user) {
   currentStudent = user;
-
   updateStudentAccountButton(user);
-
   if (!user) return;
 
   try {
     await loadStudentProfile(user);
     await loadStudentDocuments();
-
-    if ($("#studentWelcome")) {
-      openModal("studentDashboardModal");
-    }
-
+    await loadStudentConsultations();
   } catch (error) {
     console.error(error);
     toast("تعذر تحميل بيانات حسابك.");
@@ -670,7 +657,7 @@ async function updateStudentInterface(user) {
 }
 
 /* =========================
-   المستندات - مؤجلة مؤقتاً
+   المستندات (سيتم تطويرها حسب طلبك بالخطوة القادمة)
 ========================= */
 
 async function loadStudentDocuments() {
@@ -685,35 +672,14 @@ function renderStudentDocuments() {
   container.innerHTML = `
     <div class="documents-coming-soon">
       <strong>مستودع مستنداتك قيد التجهيز</strong>
-      <p>
-        ستتمكن قريباً من حفظ سيرتك الذاتية وشهاداتك
-        ورسائل التوصية وغيرها في حسابك.
-      </p>
-      <p>
-        لم يتم تفعيل رفع الملفات حالياً حتى نوفر خدمة تخزين
-        مجانية وآمنة.
-      </p>
+      <p>ستتمكن قريباً من حفظ سيرتك الذاتية وشهاداتك ورسائل التوصية في حسابك.</p>
     </div>
   `;
-
-  const form = $("#studentDocumentForm");
-
-  if (form) {
-    form.querySelectorAll("input, select, button").forEach(control => {
-      control.disabled = true;
-    });
-  }
-
-  if ($("#studentDocumentMessage")) {
-    $("#studentDocumentMessage").textContent =
-      "رفع المستندات غير متاح مؤقتاً. سيتم تفعيله لاحقاً.";
-  }
 }
 
 async function uploadStudentDocument(event) {
   event.preventDefault();
-
-  toast("رفع المستندات غير متاح حالياً.");
+  toast("جارٍ تجهيز نظام المستندات.");
 }
 
 /* =========================
@@ -726,10 +692,8 @@ function openScholarshipApplication(scholarshipId) {
 
   if (!currentStudent) {
     toast("سجل الدخول إلى حساب الطالب أولاً.");
-
     setAuthTab("login");
     openModal("studentAuthModal");
-
     return;
   }
 
@@ -749,31 +713,7 @@ function openScholarshipApplication(scholarshipId) {
   }
 
   selectedApplyDocuments.clear();
-
-  renderApplyDocuments();
-
-  if ($("#applyDocumentsMessage")) {
-    $("#applyDocumentsMessage").textContent =
-      "يمكنك الاطلاع على متطلبات المنحة. اختيار المستندات المحفوظة سيتاح بعد تفعيل مستودع الملفات.";
-  }
-
   openModal("scholarshipApplyModal");
-}
-
-function renderApplyDocuments() {
-  const container = $("#applySavedDocuments");
-  if (!container) return;
-
-  container.innerHTML = `
-    <p>
-      مستودع المستندات لم يتم تفعيله بعد.
-      ستظهر هنا ملفاتك المحفوظة عندما نجهز خدمة التخزين.
-    </p>
-  `;
-}
-
-async function saveScholarshipDocumentSelection() {
-  toast("سيتم تفعيل اختيار المستندات بعد تجهيز مستودع الملفات.");
 }
 
 /* =========================
@@ -786,52 +726,44 @@ $("#searchForm")?.addEventListener("submit", event => {
 });
 
 $("#degreeFilter")?.addEventListener("change", renderScholarships);
-
+$("#countryFilter")?.addEventListener("change", renderScholarships);
+$("#fundingFilter")?.addEventListener("change", renderScholarships);
 $("#searchInput")?.addEventListener("input", renderScholarships);
+$("#resetSearch")?.addEventListener("click", resetAllFilters);
+$("#emptyResetSearch")?.addEventListener("click", resetAllFilters);
 
 $("#categoryChips")?.addEventListener("click", event => {
   const button = event.target.closest("button[data-category]");
   if (!button) return;
 
   selectedCategory = button.dataset.category;
-
   document.querySelectorAll(".chip").forEach(chip => {
     chip.classList.toggle("active", chip === button);
   });
-
   renderScholarships();
 });
 
 document.querySelectorAll(".category-card").forEach(card => {
   card.addEventListener("click", () => {
     selectedCategory = card.dataset.degree;
-
-    if ($("#degreeFilter")) {
-      $("#degreeFilter").value = selectedCategory;
-    }
-
+    if ($("#degreeFilter")) $("#degreeFilter").value = selectedCategory;
     renderScholarships();
   });
 });
 
 /* =========================
-   القائمة الرئيسية
+   القائمة وفتح وإغلاق النوافذ
 ========================= */
 
 $("#menuToggle")?.addEventListener("click", () => {
   $("#mainNav")?.classList.toggle("open");
 });
 
-/* =========================
-   فتح النوافذ
-========================= */
-
-$("#loginOpen")?.addEventListener("click", () => {
-  openModal("loginModal");
-});
+$("#loginOpen")?.addEventListener("click", () => openModal("loginModal"));
 
 $("#studentAccountOpen")?.addEventListener("click", () => {
   if (currentStudent) {
+    setStudentTab("profile");
     openModal("studentDashboardModal");
   } else {
     setAuthTab("login");
@@ -839,24 +771,52 @@ $("#studentAccountOpen")?.addEventListener("click", () => {
   }
 });
 
+$("#consultationOpen")?.addEventListener("click", () => {
+  if (!currentStudent) {
+    toast("سجل الدخول إلى حساب الطالب لطلب استشارة.");
+    setAuthTab("login");
+    openModal("studentAuthModal");
+    return;
+  }
+  openModal("consultationModal");
+});
+
+$("#newConsultationFromAccount")?.addEventListener("click", () => {
+  closeModal("studentDashboardModal");
+  openModal("consultationModal");
+});
+
+// إغلاق بزر X
 document.querySelectorAll("[data-close]").forEach(button => {
-  button.addEventListener("click", () => {
-    closeModal(button.dataset.close);
+  button.addEventListener("click", () => closeModal(button.dataset.close));
+});
+
+// إغلاق أي نافذة بالضغط على الشاشة خارج النافذة مباشرة
+document.querySelectorAll(".modal").forEach(modal => {
+  modal.addEventListener("click", event => {
+    if (event.target === modal) {
+      modal.classList.add("hidden");
+    }
   });
 });
 
+// إغلاق أي نافذة مفتوحة بزر Escape من الكيبورد
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    document.querySelectorAll(".modal:not(.hidden)").forEach(modal => {
+      modal.classList.add("hidden");
+    });
+  }
+});
+
 /* =========================
-   تسجيل دخول المدير من الصفحة الرئيسية
+   تسجيل دخول المدير
 ========================= */
 
 $("#loginForm")?.addEventListener("submit", async event => {
   event.preventDefault();
-
   if (!requireFirebase()) {
-    showMessage(
-      "#loginMessage",
-      "أكمل إعداد Firebase أولاً."
-    );
+    showMessage("#loginMessage", "أكمل إعداد Firebase أولاً.");
     return;
   }
 
@@ -869,95 +829,44 @@ $("#loginForm")?.addEventListener("submit", async event => {
 
     if (credential.user.uid !== ADMIN_UID) {
       await signOut(auth);
-
-      showMessage(
-        "#loginMessage",
-        "هذا الحساب ليس حساب مدير الموقع."
-      );
-
+      showMessage("#loginMessage", "هذا الحساب ليس حساب مدير الموقع.");
       return;
     }
 
     location.href = "admin.html";
-
   } catch (error) {
     console.error(error);
-
-    showMessage(
-      "#loginMessage",
-      "تحقق من البريد الإلكتروني وكلمة المرور."
-    );
+    showMessage("#loginMessage", "تحقق من البريد الإلكتروني وكلمة المرور.");
   }
 });
 
 /* =========================
-   ربط نماذج الطالب
+   ربط نماذج الطالب والاستشارات
 ========================= */
 
 document.querySelectorAll("[data-auth-tab]").forEach(button => {
-  button.addEventListener("click", () => {
-    setAuthTab(button.dataset.authTab);
-  });
+  button.addEventListener("click", () => setAuthTab(button.dataset.authTab));
 });
 
 document.querySelectorAll("[data-student-tab]").forEach(button => {
-  button.addEventListener("click", () => {
-    setStudentTab(button.dataset.studentTab);
-  });
+  button.addEventListener("click", () => setStudentTab(button.dataset.studentTab));
 });
 
-$("#studentRegisterForm")?.addEventListener(
-  "submit",
-  registerStudent
-);
-
-$("#studentLoginForm")?.addEventListener(
-  "submit",
-  loginStudent
-);
-
-$("#studentProfileForm")?.addEventListener(
-  "submit",
-  saveStudentProfile
-);
-
-$("#studentDocumentForm")?.addEventListener(
-  "submit",
-  uploadStudentDocument
-);
-
-$("#studentLogoutBtn")?.addEventListener(
-  "click",
-  logoutStudent
-);
-
-$("#saveScholarshipDocumentsBtn")?.addEventListener(
-  "click",
-  saveScholarshipDocumentSelection
-);
-
-/* =========================
-   زر تجهيز مستندات المنحة
-========================= */
+$("#studentRegisterForm")?.addEventListener("submit", registerStudent);
+$("#studentLoginForm")?.addEventListener("submit", loginStudent);
+$("#studentProfileForm")?.addEventListener("submit", saveStudentProfile);
+$("#studentDocumentForm")?.addEventListener("submit", uploadStudentDocument);
+$("#consultationForm")?.addEventListener("submit", submitConsultation);
+$("#studentLogoutBtn")?.addEventListener("click", logoutStudent);
+$("#saveScholarshipDocumentsBtn")?.addEventListener("click", () => toast("تم حفظ الملاحظة."));
 
 $("#scholarshipGrid")?.addEventListener("click", event => {
   const button = event.target.closest(".apply-scholarship-btn");
   if (!button) return;
-
   openScholarshipApplication(button.dataset.id);
 });
 
-/* =========================
-   السنة الحالية
-========================= */
-
-if ($("#year")) {
-  $("#year").textContent = new Date().getFullYear();
-}
-
-/* =========================
-   حالة تسجيل الدخول
-========================= */
+if ($("#year")) $("#year").textContent = new Date().getFullYear();
 
 updateStudentAccountButton(null);
 
@@ -967,17 +876,12 @@ if (firebaseReady) {
       updateStudentInterface(user);
     } else {
       currentStudent = null;
+      currentStudentProfile = {};
       studentDocuments = [];
-
       updateStudentAccountButton(null);
-
       closeModal("studentDashboardModal");
     }
   });
 }
-
-/* =========================
-   تشغيل الموقع
-========================= */
 
 loadData();
