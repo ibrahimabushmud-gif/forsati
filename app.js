@@ -19,6 +19,7 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   onAuthStateChanged,
+  signOut,
   updateProfile,
   setPersistence,
   browserLocalPersistence
@@ -33,6 +34,7 @@ let selectedCategory = "";
 let currentUser = null;
 let currentProfile = {};
 let authCheckTimer = null;
+let isSigningOut = false;
 
 const demoScholarships = [
   {
@@ -116,6 +118,10 @@ function closeAllModals() {
   document.querySelectorAll(".modal").forEach(m => m.classList.add("hidden"));
 }
 
+function closeStudentDropdown() {
+  $("#studentAccountDropdown")?.classList.add("hidden");
+}
+
 function requireFirebase() {
   if (!firebaseReady) {
     toast("يجب إكمال إعداد Firebase أولاً.");
@@ -143,10 +149,16 @@ document.addEventListener("click", event => {
   if (event.target.classList.contains("modal")) {
     event.target.classList.add("hidden");
   }
+  if (!event.target.closest(".student-menu-wrap")) {
+    closeStudentDropdown();
+  }
 });
 
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape") closeAllModals();
+  if (event.key === "Escape") {
+    closeAllModals();
+    closeStudentDropdown();
+  }
 });
 
 function syncConsultationUserFields(user) {
@@ -173,11 +185,12 @@ function updateAccountButtons(user) {
   if (studentBtn) {
     if (user && user.uid !== ADMIN_UID) {
       const firstName = (currentProfile.name || user.displayName || "حسابي").split(" ")[0];
-      studentBtn.innerHTML = `<span class="student-account-icon" aria-hidden="true">👤</span><span>${esc(firstName)}</span>`;
-      studentBtn.setAttribute("aria-label", "فتح لوحة الطالب");
+      studentBtn.innerHTML = `<span class="student-account-icon" aria-hidden="true">👤</span><span>${esc(firstName)} ▾</span>`;
+      studentBtn.setAttribute("aria-label", "خيارات حساب الطالب");
     } else {
       studentBtn.innerHTML = `<span class="student-account-icon" aria-hidden="true">👤</span><span>حساب الطالب</span>`;
       studentBtn.setAttribute("aria-label", "تسجيل حساب الطالب");
+      closeStudentDropdown();
     }
   }
 
@@ -631,13 +644,31 @@ $("#loginOpen")?.addEventListener("click", () => {
   openModal("loginModal");
 });
 
-$("#studentAccountOpen")?.addEventListener("click", () => {
+$("#studentAccountOpen")?.addEventListener("click", event => {
+  event.stopPropagation();
   const activeUser = currentUser || auth.currentUser;
   if (activeUser && activeUser.uid !== ADMIN_UID) {
-    window.location.href = "dashboard.html";
+    $("#studentAccountDropdown")?.classList.toggle("hidden");
   } else {
     setAuthTab("login");
     openModal("studentAuthModal");
+  }
+});
+
+$("#homeStudentLogoutBtn")?.addEventListener("click", async () => {
+  if (isSigningOut) return;
+  isSigningOut = true;
+  closeStudentDropdown();
+  try {
+    if (firebaseReady) await signOut(auth);
+  } catch (err) {
+    console.error(err);
+  } finally {
+    currentUser = null;
+    currentProfile = {};
+    updateAccountButtons(null);
+    isSigningOut = false;
+    toast("تم تسجيل الخروج بنجاح.");
   }
 });
 
@@ -692,6 +723,7 @@ updateAccountButtons(null);
 
 if (firebaseReady) {
   onAuthStateChanged(auth, async user => {
+    if (isSigningOut) return;
     clearTimeout(authCheckTimer);
     if (user) {
       currentUser = user;
@@ -699,12 +731,12 @@ if (firebaseReady) {
       await loadUserProfile(currentUser);
     } else {
       authCheckTimer = setTimeout(() => {
-        if (!auth.currentUser) {
+        if (!auth.currentUser && !isSigningOut) {
           currentUser = null;
           currentProfile = {};
           updateAccountButtons(null);
         }
-      }, 700);
+      }, 750);
     }
   });
 }
