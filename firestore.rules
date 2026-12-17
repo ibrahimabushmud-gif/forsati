@@ -13,7 +13,6 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
-    // محتوى الموقع العام
     match /scholarships/{id} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
@@ -34,8 +33,8 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // حسابات الطلاب: الطالب يقرأ ويعدّل ملفه فقط، والإدارة لها تحكم كامل بكل الطلاب
-    match /students/{uid} {
+    // حسابات الطلاب: الطالب يتحكم بملفه فقط، والإدارة لها تحكم كامل بكل الطلاب
+    match /users/{uid} {
       allow read, create, update: if isOwner(uid) || isAdmin();
       allow delete: if isAdmin();
 
@@ -44,7 +43,7 @@ service cloud.firestore {
       }
     }
 
-    // طلبات الاستشارات: الطالب ينشئ ويشاهد طلباته، والإدارة تشاهد وتعدّل الكل
+    // طلبات الاستشارات
     match /consultations/{id} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
       allow read, update: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
