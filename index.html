@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 
 <body>
@@ -249,45 +249,127 @@
   </div>
 </section>
 
-<!-- الاستشارات الأكاديمية -->
+<!-- الاستشارات الأكاديمية والتواصل -->
 <section class="section consultations-section" id="consultations">
   <div class="container">
+    <div class="consult-layout">
 
-    <div class="section-head">
-      <div>
-        <span class="section-kicker">نساعدك في رحلتك</span>
-        <h2>الاستشارات الأكاديمية</h2>
-        <p>
-          هل تحتاج إلى مساعدة في اختيار المنحة أو تجهيز ملفك الأكاديمي؟
-          أرسل طلب استشارة وسنتابع طلبك.
-        </p>
-      </div>
-    </div>
-
-    <div class="consultation-box">
-
-      <div class="consultation-content">
-        <span class="consultation-icon">💬</span>
-        <h3>لا تعرف من أين تبدأ؟</h3>
-        <p>
-          يمكنك إرسال طلب للحصول على إرشاد أكاديمي
-          حول المنح والتخصصات ورسائل الدافع وتجهيز ملف التقديم.
+      <!-- العمود الأيمن: تواصل معنا وبطاقات القنوات الرسمية -->
+      <div class="consult-info-col">
+        <span class="section-kicker">تواصل معنا</span>
+        <h2>نحن هنا للإجابة على استفساراتك ومساعدتك فوراً</h2>
+        <p class="consult-lead">
+          تواصل معنا عبر قنواتنا الرسمية أو احجز استشارتك الأكاديمية لاختيار المنحة المناسبة،
+          تجهيز السيرة الذاتية، أو كتابة رسالة الدافع.
         </p>
 
-        <ul>
-          <li>المساعدة في اختيار المنحة المناسبة.</li>
-          <li>إرشاد حول السيرة الذاتية ورسالة الدافع.</li>
-          <li>توجيه بشأن شروط القبول والتقديم.</li>
-        </ul>
+        <div class="consult-channel-cards">
+          <a class="consult-channel-card" href="https://wa.me/970566452453" target="_blank" rel="noopener noreferrer">
+            <span class="ch-icon wa"><i class="fa-brands fa-whatsapp"></i></span>
+            <div>
+              <strong>رقم الواتساب الرسمي</strong>
+              <small>تواصل مباشر مع فريق فرصتي</small>
+            </div>
+          </a>
 
-        <button class="btn btn-primary" id="consultationOpen" type="button">
-          اطلب استشارة أكاديمية ←
+          <a class="consult-channel-card" href="https://whatsapp.com/channel/0029VbDNZxA9sBIIXx0dBQ0G" target="_blank" rel="noopener noreferrer">
+            <span class="ch-icon ch"><i class="fa-solid fa-bullhorn"></i></span>
+            <div>
+              <strong>قناة الواتساب الرسمية</strong>
+              <small>تابع أحدث المنح والتحديثات أولاً بأول</small>
+            </div>
+          </a>
+
+          <a class="consult-channel-card" href="https://t.me/forasti_platform" target="_blank" rel="noopener noreferrer">
+            <span class="ch-icon tg"><i class="fa-brands fa-telegram"></i></span>
+            <div>
+              <strong>قناة تيليجرام الرسمية</strong>
+              <small>ملفات، شروحات، وفرص دراسية مستمرة</small>
+            </div>
+          </a>
+
+          <a class="consult-channel-card" href="https://www.instagram.com/forasti.platform?fqnt=bXhpM3ZsMDRteWx4" target="_blank" rel="noopener noreferrer">
+            <span class="ch-icon ig"><i class="fa-brands fa-instagram"></i></span>
+            <div>
+              <strong>حساب إنستغرام الرسمي</strong>
+              <small>نصائح، ملخصات، ومستجدات المنصّة</small>
+            </div>
+          </a>
+        </div>
+
+        <button class="btn btn-primary" id="consultationOpen" type="button" style="margin-top:18px;">
+          فتح نافذة الاستشارة السريعة ←
         </button>
       </div>
 
-      <div class="consultation-visual" aria-hidden="true">
-        <div class="consultation-visual-icon">🎓</div>
-        <span>خطوتك القادمة تبدأ بسؤال</span>
+      <!-- العمود الأيسر: نموذج حجز الاستشارة أو طلب منحة -->
+      <div class="consult-form-card">
+        <h3>نموذج حجز الاستشارة أو طلب منحة</h3>
+        <p>املأ البيانات وسنتابع طلبك في أقرب وقت ممكن.</p>
+
+        <form id="consultationForm" class="consult-dark-form">
+          <div class="consult-two-col">
+            <label>
+              <span>الاسم الكامل</span>
+              <input type="text" id="consultationStudentName" maxlength="100" placeholder="اكتب اسمك الكامل" required>
+            </label>
+
+            <label>
+              <span>رقم الهاتف / واتساب</span>
+              <input type="tel" id="consultationStudentPhone" maxlength="25" placeholder="+970xxxxxxxxx" required>
+            </label>
+          </div>
+
+          <div class="consult-two-col">
+            <label>
+              <span>المرحلة الدراسية</span>
+              <select id="consultationEducation" required>
+                <option value="">اختر المرحلة</option>
+                <option>ثانوية عامة</option>
+                <option>بكالوريوس</option>
+                <option>ماجستير</option>
+                <option>دكتوراه</option>
+                <option>خريج</option>
+                <option>أخرى</option>
+              </select>
+            </label>
+
+            <label>
+              <span>نوع الاستشارة / الخدمة</span>
+              <select id="consultationType" required>
+                <option value="">اختر نوع الاستشارة</option>
+                <option value="اختيار منحة">اختيار منحة مناسبة</option>
+                <option value="السيرة الذاتية">إعداد السيرة الذاتية CV</option>
+                <option value="رسالة الدافع">كتابة رسالة الدافع SOP</option>
+                <option value="التقديم">خطوات التقديم للمنحة</option>
+                <option value="اللغة">شروط اللغة IELTS / TOEFL</option>
+                <option value="القبول الجامعي">القبول الجامعي والتخصص</option>
+                <option value="أخرى">استشارة أخرى</option>
+              </select>
+            </label>
+          </div>
+
+          <label>
+            <span>التخصص الدراسي</span>
+            <input type="text" id="consultationMajor" maxlength="120" placeholder="مثال: تكنولوجيا المعلومات / هندسة الحاسوب" required>
+          </label>
+
+          <label>
+            <span>الموعد المفضل للتواصل</span>
+            <input type="text" id="consultationPreferredTime" maxlength="100" placeholder="مثال: مساءً أو بعد الساعة الخامسة">
+          </label>
+
+          <label>
+            <span>التفاصيل أو اسم المنحة</span>
+            <textarea id="consultationDetails" rows="4" maxlength="2000" placeholder="اكتب معدلك أو اسم المنحة أو ملخص الاستشارة التي تحتاجها..." required></textarea>
+          </label>
+
+          <button class="btn btn-gold full consult-submit-btn" type="submit" id="submitConsultationBtn">
+            إرسال الطلب وحجز الاستشارة
+          </button>
+
+          <div class="form-message" id="consultationMessage" role="status"></div>
+        </form>
       </div>
 
     </div>
@@ -658,7 +740,7 @@
   </div>
 </div>
 
-<!-- نافذة طلب الاستشارة -->
+<!-- نافذة طلب الاستشارة السريعة -->
 <div class="modal hidden" id="consultationModal">
   <div class="modal-card consultation-modal-card">
 
@@ -666,13 +748,22 @@
 
     <span class="brand-mark">ف</span>
     <h2>طلب استشارة أكاديمية</h2>
-    <p>املأ المعلومات التالية حتى نتمكن من فهم طلبك ومساعدتك.</p>
+    <p>املأ المعلومات التالية وسنتابع طلبك في أقرب وقت.</p>
 
-    <form id="consultationForm" class="admin-form">
+    <form id="quickConsultationForm" class="admin-form">
+      <label>
+        الاسم الكامل
+        <input type="text" id="quickConsultName" maxlength="100" placeholder="اكتب اسمك الكامل" required>
+      </label>
+
+      <label>
+        رقم الهاتف / واتساب
+        <input type="tel" id="quickConsultPhone" maxlength="25" placeholder="+970xxxxxxxxx" required>
+      </label>
 
       <label>
         نوع الاستشارة
-        <select id="consultationType" required>
+        <select id="quickConsultType" required>
           <option value="">اختر نوع الاستشارة</option>
           <option value="اختيار منحة">اختيار منحة مناسبة</option>
           <option value="السيرة الذاتية">إعداد السيرة الذاتية CV</option>
@@ -686,7 +777,7 @@
 
       <label>
         المرحلة الدراسية
-        <select id="consultationEducation" required>
+        <select id="quickConsultEducation" required>
           <option value="">اختر المرحلة</option>
           <option>ثانوية عامة</option>
           <option>بكالوريوس</option>
@@ -699,50 +790,28 @@
 
       <label>
         التخصص الدراسي
-        <input
-          type="text"
-          id="consultationMajor"
-          maxlength="120"
-          placeholder="مثال: هندسة الحاسوب"
-          required>
+        <input type="text" id="quickConsultMajor" maxlength="120" placeholder="مثال: هندسة الحاسوب" required>
       </label>
 
       <label>
         الموعد المفضل للتواصل
-        <input
-          type="text"
-          id="consultationPreferredTime"
-          maxlength="100"
-          placeholder="مثال: مساءً أو بعد الساعة الخامسة">
+        <input type="text" id="quickConsultTime" maxlength="100" placeholder="مثال: مساءً أو بعد الساعة الخامسة">
       </label>
 
       <label>
         تفاصيل طلبك
-        <textarea
-          id="consultationDetails"
-          rows="5"
-          maxlength="2000"
-          placeholder="اكتب ملخصاً عن الاستشارة التي تحتاجها..."
-          required></textarea>
+        <textarea id="quickConsultDetails" rows="4" maxlength="2000" placeholder="اكتب ملخصاً عن الاستشارة التي تحتاجها..." required></textarea>
       </label>
 
-      <button class="btn btn-primary full" type="submit" id="submitConsultationBtn">
-        إرسال طلب الاستشارة
-      </button>
-
-      <div class="form-message" id="consultationMessage" role="status"></div>
-
-      <small class="field-hint">
-        يجب تسجيل الدخول إلى حساب الطالب قبل إرسال طلب الاستشارة.
-      </small>
-
+      <button class="btn btn-gold full" type="submit">إرسال طلب الاستشارة</button>
+      <div class="form-message" id="quickConsultMessage" role="status"></div>
     </form>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
 
 </body>
 </html>
