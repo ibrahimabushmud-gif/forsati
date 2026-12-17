@@ -20,6 +20,7 @@ const $ = s => document.querySelector(s);
 const ADMIN_UID = "xYvjwdoysTUXRtncsPJb9XBQrnX2";
 
 let currentUser = null;
+let isLoggingOut = false;
 
 function toast(message) {
   const el = $("#toast");
@@ -156,24 +157,34 @@ document.querySelectorAll("[data-dash-tab]").forEach(btn => {
 $("#profileForm")?.addEventListener("submit", saveProfile);
 
 $("#logoutBtn")?.addEventListener("click", async () => {
-  await signOut(auth);
-  location.href = "index.html";
+  if (isLoggingOut) return;
+  isLoggingOut = true;
+  const btn = $("#logoutBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "جارٍ الخروج...";
+  }
+  try {
+    await signOut(auth);
+  } catch (err) {
+    console.error("Logout error:", err);
+  } finally {
+    window.location.replace("index.html");
+  }
 });
 
 if (!firebaseReady) {
-  location.href = "index.html";
-} else {
- if (!firebaseReady) {
-  location.href = "index.html";
+  window.location.replace("index.html");
 } else {
   let initialized = false;
   onAuthStateChanged(auth, async user => {
+    if (isLoggingOut) return;
     if (!user) {
-      if (initialized) location.href = "index.html";
+      if (initialized) window.location.replace("index.html");
       return;
     }
     if (user.uid === ADMIN_UID) {
-      location.href = "admin.html";
+      window.location.replace("admin.html");
       return;
     }
     initialized = true;
