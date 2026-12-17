@@ -21,6 +21,7 @@ const ADMIN_UID = "xYvjwdoysTUXRtncsPJb9XBQrnX2";
 const MAX_PDF_SIZE_MB = 15;
 
 let currentUser = null;
+let currentStudentWhatsapp = "";
 let isLoggingOut = false;
 
 function toast(message) {
@@ -40,6 +41,10 @@ function esc(value = "") {
     '"': "&quot;",
     "'": "&#39;"
   })[ch]);
+}
+
+function normalizePhone(phone = "") {
+  return String(phone).replace(/\D/g, "");
 }
 
 function showMessage(selector, message, success = false) {
@@ -69,6 +74,7 @@ async function loadStudentProfile(user) {
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
     const data = snap.exists() ? snap.data() : {};
+    currentStudentWhatsapp = data.whatsapp || "";
 
     const displayName = data.name || user.displayName || user.email?.split("@")[0] || "طالب فرصتي";
     if ($("#studentGreeting")) $("#studentGreeting").textContent = `مرحباً بك، ${displayName}`;
@@ -106,21 +112,24 @@ async function saveStudentProfile(event) {
   if (!currentUser) return;
 
   try {
+    const whatsappVal = $("#profileWhatsapp").value.trim();
     await setDoc(doc(db, "users", currentUser.uid), {
       uid: currentUser.uid,
       name: $("#profileName").value.trim(),
       email: currentUser.email || "",
-      whatsapp: $("#profileWhatsapp").value.trim(),
+      whatsapp: whatsappVal,
       country: $("#profileCountry").value.trim(),
       education: $("#profileEducation").value,
       major: $("#profileMajor").value.trim()
     }, { merge: true });
 
+    currentStudentWhatsapp = whatsappVal;
     if ($("#studentGreeting")) {
       $("#studentGreeting").textContent = `مرحباً بك، ${$("#profileName").value.trim() || "طالب فرصتي"}`;
     }
     showMessage("#profileMessage", "تم حفظ بياناتك بنجاح.", true);
     toast("تم حفظ بياناتك بنجاح.");
+    await loadStudentConsultations(currentUser);
   } catch (err) {
     console.error(err);
     showMessage("#profileMessage", "تعذر حفظ البيانات.");
@@ -253,9 +262,18 @@ async function loadStudentConsultations(user) {
 
   try {
     const snap = await getDocs(collection(db, "consultations"));
+    const userEmail = String(user.email || "").trim().toLowerCase();
+    const userPhoneDigits = normalizePhone(currentStudentWhatsapp || $("#profileWhatsapp")?.value || "");
+
     const mine = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(c => c.uid === user.uid || (user.email && c.studentEmail === user.email))
+      .filter(c => {
+        const sameUid = Boolean(c.uid && c.uid === user.uid);
+        const sameEmail = Boolean(userEmail && c.studentEmail && String(c.studentEmail).trim().toLowerCase() === userEmail);
+        const cPhoneDigits = normalizePhone(c.studentWhatsapp || c.studentPhone || "");
+        const samePhone = Boolean(userPhoneDigits && cPhoneDigits && (cPhoneDigits.endsWith(userPhoneDigits) || userPhoneDigits.endsWith(cPhoneDigits)));
+        return sameUid || sameEmail || samePhone;
+      })
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
     if (!mine.length) {
@@ -269,7 +287,8 @@ async function loadStudentConsultations(user) {
         <div class="dash-item">
           <div style="flex:1;min-width:220px;">
             <strong>${esc(c.type || "استشارة")} — ${esc(c.major || "")}</strong>
-            <small>${esc(c.details || "")}</small>
+            <small>المرحلة: ${esc(c.education || "غير محدد")} ${c.preferredTime ? `| الموعد المفضل: ${esc(c.preferredTime)}` : ""}</small>
+            <small style="color:#172b42;margin-top:4px;">${esc(c.details || "")}</small>
             ${c.adminReply ? `<small style="color:#1767b2;font-weight:700;margin-top:6px;">رد الإدارة: ${esc(c.adminReply)}</small>` : ""}
           </div>
           <span class="status-pill ${done ? "done" : ""}">${esc(c.status || "قيد المراجعة")}</span>
@@ -278,7 +297,7 @@ async function loadStudentConsultations(user) {
     }).join("");
   } catch (err) {
     console.error(err);
-    box.innerHTML = `<p class="muted">تعذر تحميل طلبات الاستشارة.</p>`;
+    box.innerHTML = `<p class="muted">تعذر تحميل طلبات الاستشارة. تأكد من نشر قواعد Firestore.</p>`;
   }
 }
 
@@ -338,8 +357,8 @@ if (!firebaseReady) {
 
     currentUser = user;
     loadedOnce = true;
+    await loadStudentProfile(user);
     await Promise.all([
-      loadStudentProfile(user),
       loadStudentDocuments(user),
       loadStudentConsultations(user)
     ]);
