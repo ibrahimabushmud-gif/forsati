@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=9">
 
   <style>
     body {
@@ -30,31 +30,33 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
     }
 
     .admin-main {
-      padding: 32px 0 90px;
+      padding: 28px 0 90px;
       display: grid;
-      gap: 22px;
+      gap: 20px;
     }
 
     .admin-hero {
-      background: linear-gradient(120deg, #0d2948, #16487a);
+      background:
+        radial-gradient(circle at 85% 20%, rgba(233, 180, 76, 0.2), transparent 40%),
+        linear-gradient(120deg, #0d2948, #16487a);
       color: #fff;
       border-radius: 18px;
-      padding: 26px;
+      padding: 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 18px;
       flex-wrap: wrap;
     }
 
     .admin-hero h1 {
       margin: 4px 0 6px;
-      font-size: 26px;
+      font-size: 25px;
       font-weight: 900;
     }
 
@@ -66,7 +68,7 @@
 
     .admin-tabs {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
       background: #fff;
       padding: 10px;
@@ -78,29 +80,29 @@
       border: 0;
       background: transparent;
       color: #55687b;
-      padding: 10px 16px;
+      padding: 10px 15px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 800;
     }
 
     .admin-tab-btn.active {
-      background: #eaf3fb;
-      color: #1767b2;
+      background: linear-gradient(135deg, #102b4e, #1767b2);
+      color: #fff;
     }
 
     .admin-card {
       background: #fff;
       border: 1px solid #e6edf4;
       border-radius: 16px;
-      padding: 24px;
+      padding: 22px;
       display: grid;
       gap: 16px;
     }
 
     .admin-card h2 {
       margin: 0;
-      font-size: 20px;
+      font-size: 19px;
       color: #102b4e;
     }
 
@@ -175,6 +177,14 @@
     @media (max-width: 760px) {
       .admin-grid-2 {
         grid-template-columns: 1fr;
+      }
+
+      .admin-card {
+        padding: 16px;
+      }
+
+      .admin-hero {
+        padding: 18px;
       }
     }
   </style>
@@ -387,6 +397,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="admin.js?v=7"></script>
+<script type="module" src="admin.js?v=9"></script>
 </body>
 </html>
