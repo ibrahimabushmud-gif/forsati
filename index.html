@@ -519,91 +519,116 @@
   </div>
 </div>
 
-<!-- نافذة حساب الطالب -->
+<!-- نافذة حساب الطالب المطورة مع التحقق من البريد وتأكيد البيانات -->
 <div class="modal hidden" id="studentAuthModal">
   <div class="modal-card student-modal-card">
 
-    <button class="modal-close" type="button" data-close="studentAuthModal" aria-label="إغلاق">×</button>
-
-    <span class="brand-mark">ف</span>
-    <h2>حسابك في فرصتي</h2>
-    <p>أنشئ حساباً واحفظ بياناتك وتابع طلباتك.</p>
-
-    <div class="student-auth-tabs" role="tablist" aria-label="نوع الدخول">
-      <button type="button" class="active" data-auth-tab="login">تسجيل الدخول</button>
-      <button type="button" data-auth-tab="register">إنشاء حساب جديد</button>
+    <div class="student-modal-banner">
+      <button class="modal-close" type="button" data-close="studentAuthModal" aria-label="إغلاق">×</button>
+      <span class="brand-mark">ف</span>
+      <h2>بوابة الطالب في فرصتي</h2>
+      <p>نظّم بياناتك، تابع استشاراتك، واستعد لفرصتك القادمة</p>
     </div>
 
-    <form id="studentLoginForm" class="student-auth-form">
-      <label>
-        البريد الإلكتروني
-        <input type="email" id="studentLoginEmail" autocomplete="email" required>
-      </label>
-
-      <label>
-        كلمة المرور
-        <input type="password" id="studentLoginPassword" autocomplete="current-password" required>
-      </label>
-
-      <button class="btn btn-primary full" type="submit">دخول إلى حسابي</button>
-      <div class="form-message" id="studentLoginMessage" role="status"></div>
-    </form>
-
-    <form id="studentRegisterForm" class="student-auth-form hidden">
-
-      <label>
-        الاسم الكامل
-        <input type="text" id="studentRegisterName" autocomplete="name" minlength="2" maxlength="100" required>
-      </label>
-
-      <label>
-        البريد الإلكتروني
-        <input type="email" id="studentRegisterEmail" autocomplete="email" required>
-      </label>
-
-      <label>رقم واتساب</label>
-
-      <div class="whatsapp-input-row">
-        <select id="studentWhatsappCode" aria-label="مفتاح الدولة" required>
-          <option value="+970" selected>فلسطين (+970)</option>
-          <option value="+972">فلسطين (+972)</option>
-          <option value="+962">الأردن (+962)</option>
-          <option value="+966">السعودية (+966)</option>
-          <option value="+971">الإمارات (+971)</option>
-          <option value="+20">مصر (+20)</option>
-          <option value="+90">تركيا (+90)</option>
-          <option value="+49">ألمانيا (+49)</option>
-          <option value="+44">بريطانيا (+44)</option>
-          <option value="+1">أمريكا/كندا (+1)</option>
-        </select>
-
-        <input
-          type="tel"
-          id="studentWhatsappNumber"
-          inputmode="tel"
-          autocomplete="tel-national"
-          placeholder="رقم الهاتف دون مفتاح الدولة"
-          minlength="6"
-          maxlength="18"
-          required>
+    <div class="student-modal-body">
+      <div class="student-auth-tabs" role="tablist" aria-label="نوع الدخول">
+        <button type="button" class="active" data-auth-tab="login">تسجيل الدخول</button>
+        <button type="button" data-auth-tab="register">إنشاء حساب جديد</button>
       </div>
 
-      <label>
-        كلمة المرور
-        <input type="password" id="studentRegisterPassword" autocomplete="new-password" minlength="8" required>
-      </label>
+      <!-- نموذج تسجيل الدخول -->
+      <form id="studentLoginForm" class="student-auth-form">
+        <label>
+          <span>البريد الإلكتروني</span>
+          <input type="email" id="studentLoginEmail" autocomplete="email" placeholder="example@gmail.com" required>
+        </label>
 
-      <label>
-        تأكيد كلمة المرور
-        <input type="password" id="studentRegisterConfirm" autocomplete="new-password" minlength="8" required>
-      </label>
+        <label>
+          <span>كلمة المرور</span>
+          <input type="password" id="studentLoginPassword" autocomplete="current-password" placeholder="••••••••" required>
+        </label>
 
-      <small class="field-hint">يجب أن تتكون كلمة المرور من 8 أحرف أو أرقام على الأقل.</small>
+        <div style="display:flex;justify-content:flex-start;">
+          <button type="button" id="forgotPasswordBtn" style="background:none;border:0;padding:0;color:#1767b2;font-size:12.5px;font-weight:800;text-decoration:underline;">
+            نسيت كلمة المرور؟ (إرسال رابط استعادة)
+          </button>
+        </div>
 
-      <button class="btn btn-primary full" type="submit">إنشاء حسابي</button>
-      <div class="form-message" id="studentRegisterMessage" role="status"></div>
+        <button class="btn btn-primary full" type="submit">دخول إلى حسابي ←</button>
+        <div class="form-message" id="studentLoginMessage" role="status"></div>
+      </form>
 
-    </form>
+      <!-- نموذج إنشاء حساب جديد -->
+      <form id="studentRegisterForm" class="student-auth-form hidden">
+
+        <label>
+          <span>الاسم الكامل</span>
+          <input type="text" id="studentRegisterName" autocomplete="name" minlength="2" maxlength="100" placeholder="اكتب اسمك الكامل" required>
+        </label>
+
+        <label>
+          <span>البريد الإلكتروني</span>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+            <input type="email" id="studentRegisterEmail" autocomplete="email" placeholder="example@gmail.com" required>
+            <button type="button" class="btn btn-outline" id="verifyEmailActionBtn" style="padding:10px 12px;white-space:nowrap;">
+              تحقق من البريد
+            </button>
+          </div>
+        </label>
+
+        <div id="emailVerificationBox" class="hidden" style="background:#f3f8fd;border:1px solid #cfe0f0;border-radius:11px;padding:10px 12px;font-size:12px;color:#102b4e;line-height:1.6;">
+          تم تجهيز إرسال رابط التحقق إلى بريدك الإلكتروني. بعد إنشاء الحساب ستصلك رسالة تأكيد لتفعيل بريدك واستخدامه لاستعادة كلمة المرور عند الحاجة.
+        </div>
+
+        <label><span>رقم واتساب</span></label>
+
+        <div class="whatsapp-input-row">
+          <select id="studentWhatsappCode" aria-label="مفتاح الدولة" required>
+            <option value="+970" selected>فلسطين (+970)</option>
+            <option value="+972">فلسطين (+972)</option>
+            <option value="+962">الأردن (+962)</option>
+            <option value="+966">السعودية (+966)</option>
+            <option value="+971">الإمارات (+971)</option>
+            <option value="+20">مصر (+20)</option>
+            <option value="+90">تركيا (+90)</option>
+            <option value="+49">ألمانيا (+49)</option>
+            <option value="+44">بريطانيا (+44)</option>
+            <option value="+1">أمريكا/كندا (+1)</option>
+          </select>
+
+          <input
+            type="tel"
+            id="studentWhatsappNumber"
+            inputmode="tel"
+            autocomplete="tel-national"
+            placeholder="رقم الهاتف دون مفتاح الدولة"
+            minlength="6"
+            maxlength="18"
+            required>
+        </div>
+
+        <label>
+          <span>كلمة المرور</span>
+          <input type="password" id="studentRegisterPassword" autocomplete="new-password" minlength="8" placeholder="8 أحرف أو أرقام على الأقل" required>
+        </label>
+
+        <label>
+          <span>تأكيد كلمة المرور</span>
+          <input type="password" id="studentRegisterConfirm" autocomplete="new-password" minlength="8" placeholder="أعد كتابة كلمة المرور" required>
+        </label>
+
+        <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;background:#f8fbfe;border:1px solid #dce5ee;border-radius:11px;padding:10px 12px;">
+          <input type="checkbox" id="confirmDataCheckbox" required style="width:18px;height:18px;min-height:18px;margin-top:2px;flex-shrink:0;">
+          <span style="font-size:12px;line-height:1.6;color:#172b42;">
+            هل أنت متأكد من صحة بياناتك وبريدك الإلكتروني؟ أؤكد أن بريدي صحيح وسيفيدني في استعادة كلمة المرور إذا نسيتها.
+          </span>
+        </label>
+
+        <button class="btn btn-gold full" type="submit">إنشاء حسابي الآن ✦</button>
+        <div class="form-message" id="studentRegisterMessage" role="status"></div>
+
+      </form>
+    </div>
   </div>
 </div>
 
@@ -717,7 +742,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=9"></script>
 
 </body>
 </html>
