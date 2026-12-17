@@ -16,6 +16,7 @@ import {
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  sendEmailVerification,
   onAuthStateChanged,
   signOut,
   updateProfile,
@@ -127,6 +128,11 @@ function getDegrees(value) {
   return [];
 }
 
+function isValidEmailFormat(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+// إغلاق النوافذ بزر X أو بالضغط على الخلفية السوداء أو بزر Esc
 document.addEventListener("click", event => {
   const closeBtn = event.target.closest("[data-close]");
   if (closeBtn) {
@@ -331,7 +337,7 @@ async function registerStudent(event) {
   if (!requireFirebase()) return;
 
   const name = $("#studentRegisterName").value.trim();
-  const email = $("#studentRegisterEmail").value.trim();
+  const email = $("#studentRegisterEmail").value.trim().toLowerCase();
   const countryCode = $("#studentWhatsappCode").value;
   const whatsappNumber = $("#studentWhatsappNumber").value.trim();
   const password = $("#studentRegisterPassword").value;
@@ -341,10 +347,17 @@ async function registerStudent(event) {
     showMessage("#studentRegisterMessage", "يرجى تعبئة جميع الحقول.");
     return;
   }
+
+  if (!isValidEmailFormat(email) || email.endsWith("@gmial.com") || email.endsWith("@gamil.com")) {
+    showMessage("#studentRegisterMessage", "تحقق من كتابة البريد الإلكتروني بشكل صحيح (مثل example@gmail.com).");
+    return;
+  }
+
   if (password.length < 8) {
     showMessage("#studentRegisterMessage", "كلمة المرور يجب أن تكون 8 أحرف على الأقل.");
     return;
   }
+
   if (password !== confirmPassword) {
     showMessage("#studentRegisterMessage", "كلمتا المرور غير متطابقتين.");
     return;
@@ -356,6 +369,7 @@ async function registerStudent(event) {
     await setPersistence(auth, browserLocalPersistence);
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: name });
+
     await setDoc(doc(db, "users", cred.user.uid), {
       uid: cred.user.uid,
       name,
@@ -368,9 +382,15 @@ async function registerStudent(event) {
       createdAt: serverTimestamp()
     }, { merge: true });
 
+    try {
+      await sendEmailVerification(cred.user);
+    } catch (verifyErr) {
+      console.warn("Verification email notice:", verifyErr);
+    }
+
     $("#studentRegisterForm").reset();
     closeModal("studentAuthModal");
-    toast("تم إنشاء حسابك بنجاح...");
+    toast("تم إنشاء حسابك وإرسال رابط تحقق إلى بريدك...");
     location.href = "dashboard.html";
   } catch (error) {
     console.error(error);
