@@ -1,13 +1,392 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>إدارة فرصتي</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head>
-<body class="admin-body"><div id="adminLoginScreen" class="admin-login-wrap"><div class="admin-login-box"><a class="brand" href="index.html"><span class="brand-mark">ف</span><span>فُرصتي<small>لوحة الإدارة</small></span></a><h1>مرحباً بعودتك</h1><p>سجّل الدخول لإدارة محتوى منصة فرصتي.</p><form id="adminLoginForm"><label>البريد الإلكتروني<input type="email" id="adminLoginEmail" required></label><label>كلمة المرور<input type="password" id="adminLoginPassword" required></label><button class="btn btn-primary full">دخول لوحة التحكم</button><div id="adminLoginError" class="form-message"></div></form><a class="back-link" href="index.html">← العودة إلى الموقع</a></div></div>
-<div id="adminApp" class="admin-layout hidden"><aside class="admin-sidebar"><a class="brand admin-brand" href="index.html"><span class="brand-mark">ف</span><span>فُرصتي<small>لوحة التحكم</small></span></a><div class="admin-user"><div class="avatar">م</div><div><strong>مدير الموقع</strong><small id="adminUserEmail"></small></div></div><nav class="admin-nav"><button class="active" data-tab="overview">▦ <span>نظرة عامة</span></button><button data-tab="scholarships">🎓 <span>إدارة المنح</span></button><button data-tab="banners">▧ <span>البنرات الإعلانية</span></button><button data-tab="articles">✎ <span>المقالات</span></button><button data-tab="settings">⚙ <span>إعدادات الموقع</span></button></nav><a class="sidebar-site" href="index.html">↗ عرض الموقع</a><button id="logoutBtn" class="logout-btn">⇥ تسجيل الخروج</button></aside>
-<main class="admin-main"><header class="admin-topbar"><div><span class="section-kicker">مساحة العمل</span><h1 id="adminPageTitle">نظرة عامة</h1></div><a class="btn btn-outline" href="index.html">عرض الموقع ↗</a></header>
-<section class="admin-tab active" id="tab-overview"><div class="admin-stats"><div class="stat-card"><span>إجمالي المنح</span><strong id="statScholarships">0</strong><small>منحة مسجلة</small></div><div class="stat-card"><span>البنرات النشطة</span><strong id="statBanners">0</strong><small>إعلان ظاهر</small></div><div class="stat-card"><span>المقالات</span><strong id="statArticles">0</strong><small>مقال منشور</small></div></div><div class="admin-panel"><div class="panel-head"><div><h2>مرحباً بك في إدارة فرصتي</h2><p>من هنا يمكنك إدارة محتوى الموقع وتحديثه.</p></div></div><div class="quick-actions"><button data-go="scholarships">＋ إضافة منحة جديدة</button><button data-go="banners">▧ إدارة البنرات</button><button data-go="settings">⚙ إعدادات الموقع</button></div></div><div class="admin-panel"><h2>ملاحظات مهمة</h2><p class="muted">تأكد من صحة روابط التقديم والمواعيد النهائية، واعتمد دائماً على الموقع الرسمي للجامعة أو الجهة المانحة. الموقع لا يرسل طلبات المنح نيابة عن الطلاب.</p></div></section>
-<section class="admin-tab" id="tab-scholarships"><div class="admin-panel"><div class="panel-head"><div><h2>المنح الدراسية</h2><p>أضف المنح وعدّل تفاصيلها أو احذفها.</p></div><button class="btn btn-primary" id="addScholarshipBtn">＋ إضافة منحة</button></div><div class="table-wrap"><table><thead><tr><th>اسم المنحة</th><th>الدولة</th><th>الدرجة</th><th>آخر موعد</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="scholarshipTable"></tbody></table></div></div></section>
-<section class="admin-tab" id="tab-banners"><div class="admin-panel"><div class="panel-head"><div><h2>إدارة البنرات</h2><p>تحكم بعدد البنرات والصور وروابطها وترتيبها.</p></div><button class="btn btn-primary" id="addBannerBtn">＋ إضافة بنر</button></div><div class="banner-admin-list" id="bannerAdminList"></div></div></section>
-<section class="admin-tab" id="tab-articles"><div class="admin-panel"><div class="panel-head"><div><h2>المقالات والنصائح</h2><p>إدارة المقالات الظاهرة في الموقع.</p></div><button class="btn btn-primary" id="addArticleBtn">＋ إضافة مقال</button></div><div class="table-wrap"><table><thead><tr><th>العنوان</th><th>تاريخ الإضافة</th><th>إجراءات</th></tr></thead><tbody id="articleTable"></tbody></table></div></div></section>
-<section class="admin-tab" id="tab-settings"><div class="admin-panel"><div class="panel-head"><div><h2>إعدادات الموقع</h2><p>عدّل الهوية الأساسية ومعلومات المنصة.</p></div></div><form id="settingsForm" class="admin-form"><label>اسم الموقع<input id="siteName" value="فرصتي"></label><label>الوصف المختصر<input id="siteDescription" value="طريقك نحو المستقبل"></label><label>رابط الشعار (اختياري)<input id="siteLogo" placeholder="https://example.com/logo.png"></label><label>البريد الإلكتروني للتواصل<input id="contactEmail" type="email" placeholder="hello@example.com"></label><button class="btn btn-primary">حفظ الإعدادات</button><div id="settingsMessage" class="form-message"></div></form></div></section>
-</main></div>
-<div class="modal hidden" id="editorModal"><div class="modal-card editor-card"><button class="modal-close" data-close="editorModal">×</button><h2 id="editorTitle">إضافة منحة</h2><form id="editorForm" class="admin-form"></form></div></div><div class="toast" id="toast"></div>
-<script type="module" src="admin.js"></script></body></html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="لوحة إدارة منصة فرصتي">
+  <meta name="theme-color" content="#102b4e">
+  <title>لوحة الإدارة | فرصتي</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=7">
+
+  <style>
+    body {
+      background: #f4f8fc;
+    }
+
+    .admin-topbar {
+      background: #fff;
+      border-bottom: 1px solid #e6edf4;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .admin-topbar-inner {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .admin-main {
+      padding: 32px 0 90px;
+      display: grid;
+      gap: 22px;
+    }
+
+    .admin-hero {
+      background: linear-gradient(120deg, #0d2948, #16487a);
+      color: #fff;
+      border-radius: 18px;
+      padding: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .admin-hero h1 {
+      margin: 4px 0 6px;
+      font-size: 26px;
+      font-weight: 900;
+    }
+
+    .admin-hero p {
+      margin: 0;
+      color: #c8dced;
+      font-size: 13.5px;
+    }
+
+    .admin-tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #fff;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid #e6edf4;
+    }
+
+    .admin-tab-btn {
+      border: 0;
+      background: transparent;
+      color: #55687b;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .admin-tab-btn.active {
+      background: #eaf3fb;
+      color: #1767b2;
+    }
+
+    .admin-card {
+      background: #fff;
+      border: 1px solid #e6edf4;
+      border-radius: 16px;
+      padding: 24px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .admin-card h2 {
+      margin: 0;
+      font-size: 20px;
+      color: #102b4e;
+    }
+
+    .admin-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .admin-card label {
+      display: grid;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #465a70;
+    }
+
+    .admin-card input,
+    .admin-card select,
+    .admin-card textarea {
+      width: 100%;
+      border: 1px solid #dce5ee;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      background: #f8fbfe;
+      outline: 0;
+    }
+
+    .admin-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .admin-item {
+      border: 1px solid #e6edf4;
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #fafcff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .admin-item strong {
+      display: block;
+      color: #102b4e;
+      font-size: 14.5px;
+    }
+
+    .admin-item small {
+      display: block;
+      color: #718096;
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .btn-danger {
+      background: #fff0f0;
+      color: #c0392b;
+      border: 1px solid #f5c2c0;
+    }
+
+    .muted {
+      color: #718096;
+      font-size: 13px;
+      margin: 0;
+    }
+
+    @media (max-width: 760px) {
+      .admin-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header class="admin-topbar">
+  <div class="container admin-topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">ف</span>
+      <span>فُرصتي<small>لوحة الإدارة</small></span>
+    </a>
+
+    <div class="nav-actions">
+      <a class="btn btn-outline" href="index.html">عرض الموقع</a>
+      <button class="btn btn-outline" id="adminLogoutBtn" type="button">تسجيل الخروج</button>
+    </div>
+  </div>
+</header>
+
+<main class="container admin-main">
+
+  <section class="admin-hero">
+    <div>
+      <span class="section-kicker">إدارة المنصة</span>
+      <h1>لوحة تحكم فرصتي</h1>
+      <p id="adminStatusText">جارٍ التحقق من صلاحيات المدير...</p>
+    </div>
+    <a class="btn btn-gold" href="index.html#scholarships">الانتقال للمنح ←</a>
+  </section>
+
+  <div class="admin-tabs" role="tablist">
+    <button class="admin-tab-btn active" type="button" data-admin-tab="scholarships">المنح الدراسية</button>
+    <button class="admin-tab-btn" type="button" data-admin-tab="banners">البنرات</button>
+    <button class="admin-tab-btn" type="button" data-admin-tab="students">الطلاب</button>
+    <button class="admin-tab-btn" type="button" data-admin-tab="consultations">الاستشارات</button>
+  </div>
+
+  <!-- تبويب المنح -->
+  <section class="admin-card" id="tab-scholarships">
+    <h2>إضافة منحة دراسية جديدة</h2>
+    <form id="addScholarshipForm" style="display:grid;gap:14px;">
+      <div class="admin-grid-2">
+        <label>
+          عنوان المنحة
+          <input type="text" id="schTitle" required placeholder="مثال: منحة الحكومة التركية">
+        </label>
+
+        <label>
+          الدولة
+          <input type="text" id="schCountry" required placeholder="مثال: تركيا">
+        </label>
+
+        <label>
+          الجهة المانحة / الجامعة
+          <input type="text" id="schUniversity" placeholder="مثال: جامعات تركية">
+        </label>
+
+        <label>
+          الدرجة العلمية
+          <select id="schDegree">
+            <option>بكالوريوس</option>
+            <option>ماجستير</option>
+            <option>دكتوراه</option>
+            <option>دبلوم</option>
+            <option>تدريب</option>
+          </select>
+        </label>
+
+        <label>
+          نوع التمويل
+          <select id="schFunding">
+            <option>ممولة بالكامل</option>
+            <option>تمويل جزئي</option>
+            <option>غير ممولة</option>
+          </select>
+        </label>
+
+        <label>
+          آخر موعد للتقديم
+          <input type="text" id="schDeadline" placeholder="مثال: 2027-02-20">
+        </label>
+
+        <label>
+          رابط التقديم الرسمي
+          <input type="url" id="schApplyUrl" placeholder="https://...">
+        </label>
+
+        <label>
+          رابط صورة المنحة (اختياري)
+          <input type="url" id="schImage" placeholder="https://...">
+        </label>
+      </div>
+
+      <label>
+        المستندات المطلوبة
+        <input type="text" id="schRequirements" placeholder="مثال: شهادة الثانوية، كشف علامات، جواز سفر">
+      </label>
+
+      <label>
+        وصف مختصر
+        <textarea id="schDescription" rows="3" placeholder="اكتب نبذة مختصرة عن المنحة..."></textarea>
+      </label>
+
+      <div>
+        <button class="btn btn-primary" type="submit">نشر المنحة</button>
+      </div>
+      <div class="form-message" id="schMessage"></div>
+    </form>
+
+    <h2 style="margin-top:10px;">المنح المنشورة</h2>
+    <div id="adminScholarshipsList" class="admin-list">
+      <p class="muted">جارٍ تحميل المنح...</p>
+    </div>
+  </section>
+
+  <!-- تبويب البنرات -->
+  <section class="admin-card hidden" id="tab-banners">
+    <h2>إضافة بنر إعلاني</h2>
+    <form id="addBannerForm" style="display:grid;gap:14px;">
+      <div class="admin-grid-2">
+        <label>
+          عنوان البنر
+          <input type="text" id="bannerTitle" required placeholder="مثال: فتح باب التقديم للمنح">
+        </label>
+
+        <label>
+          ترتيب العرض
+          <input type="number" id="bannerOrder" value="1" min="1">
+        </label>
+
+        <label>
+          رابط الصورة
+          <input type="url" id="bannerImage" required placeholder="https://...">
+        </label>
+
+        <label>
+          رابط عند الضغط (اختياري)
+          <input type="url" id="bannerLink" placeholder="https://...">
+        </label>
+      </div>
+
+      <div>
+        <button class="btn btn-primary" type="submit">إضافة البنر</button>
+      </div>
+      <div class="form-message" id="bannerMessage"></div>
+    </form>
+
+    <h2 style="margin-top:10px;">البنرات الحالية</h2>
+    <div id="adminBannersList" class="admin-list">
+      <p class="muted">جارٍ تحميل البنرات...</p>
+    </div>
+  </section>
+
+  <!-- تبويب الطلاب -->
+  <section class="admin-card hidden" id="tab-students">
+    <h2>حسابات الطلاب المسجلين</h2>
+    <p class="muted">يمكنك مراجعة بيانات أي طالب وتعديلها أو إضافة ملاحظات تظهر له في لوحته.</p>
+
+    <div id="adminStudentsList" class="admin-list">
+      <p class="muted">جارٍ تحميل حسابات الطلاب...</p>
+    </div>
+
+    <div id="studentEditorBox" class="hidden" style="border-top:1px solid #e6edf4;padding-top:18px;display:grid;gap:12px;">
+      <h3>تعديل بيانات الطالب: <span id="editingStudentName"></span></h3>
+      <div class="admin-grid-2">
+        <label>
+          الاسم الكامل
+          <input type="text" id="editStudentName">
+        </label>
+        <label>
+          رقم واتساب
+          <input type="text" id="editStudentWhatsapp">
+        </label>
+        <label>
+          الدولة
+          <input type="text" id="editStudentCountry">
+        </label>
+        <label>
+          المرحلة الدراسية
+          <input type="text" id="editStudentEducation">
+        </label>
+        <label>
+          التخصص
+          <input type="text" id="editStudentMajor">
+        </label>
+      </div>
+      <label>
+        ملاحظات أو تفاصيل إضافية من الإدارة
+        <textarea id="editStudentNotes" rows="3" placeholder="اكتب ملاحظة أو توجيه للطالب..."></textarea>
+      </label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-primary" type="button" id="saveStudentEditsBtn">حفظ تعديلات الطالب</button>
+        <button class="btn btn-outline" type="button" id="cancelStudentEditsBtn">إلغاء</button>
+      </div>
+      <div class="form-message" id="studentEditMessage"></div>
+    </div>
+  </section>
+
+  <!-- تبويب الاستشارات -->
+  <section class="admin-card hidden" id="tab-consultations">
+    <h2>طلبات الاستشارات الأكاديمية</h2>
+    <div id="adminConsultationsList" class="admin-list">
+      <p class="muted">جارٍ تحميل الاستشارات...</p>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="admin.js?v=7"></script>
+</body>
+</html>
