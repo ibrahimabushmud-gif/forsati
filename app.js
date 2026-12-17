@@ -29,8 +29,8 @@ const ADMIN_UID = "xYvjwdoysTUXRtncsPJb9XBQrnX2";
 let scholarships = [];
 let banners = [];
 let selectedCategory = "";
-let currentStudent = null;
-let currentStudentProfile = {};
+let currentUser = null;
+let currentProfile = {};
 
 const demoScholarships = [
   {
@@ -127,7 +127,6 @@ function getDegrees(value) {
   return [];
 }
 
-// إغلاق النوافذ بزر X أو بالضغط على الخلفية السوداء أو بزر Esc
 document.addEventListener("click", event => {
   const closeBtn = event.target.closest("[data-close]");
   if (closeBtn) {
@@ -143,15 +142,26 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape") closeAllModals();
 });
 
-function updateStudentAccountButton(user) {
-  const btn = $("#studentAccountOpen");
-  if (!btn) return;
-  if (user) {
-    btn.innerHTML = `<span class="student-account-icon" aria-hidden="true">👤</span><span>حسابي</span>`;
-    btn.setAttribute("aria-label", "فتح لوحة الطالب");
-  } else {
-    btn.innerHTML = `<span class="student-account-icon" aria-hidden="true">👤</span><span>حساب الطالب</span>`;
-    btn.setAttribute("aria-label", "تسجيل حساب الطالب");
+function updateAccountButtons(user) {
+  const studentBtn = $("#studentAccountOpen");
+  const adminBtn = $("#loginOpen");
+
+  if (studentBtn) {
+    if (user && user.uid !== ADMIN_UID) {
+      studentBtn.innerHTML = `<span class="student-account-icon" aria-hidden="true">👤</span><span>حسابي</span>`;
+      studentBtn.setAttribute("aria-label", "فتح لوحة الطالب");
+    } else {
+      studentBtn.innerHTML = `<span class="student-account-icon" aria-hidden="true">👤</span><span>حساب الطالب</span>`;
+      studentBtn.setAttribute("aria-label", "تسجيل حساب الطالب");
+    }
+  }
+
+  if (adminBtn) {
+    if (user && user.uid === ADMIN_UID) {
+      adminBtn.textContent = "لوحة الإدارة";
+    } else {
+      adminBtn.textContent = "دخول الإدارة";
+    }
   }
 }
 
@@ -303,12 +313,14 @@ function setAuthTab(tab) {
   });
   $("#studentLoginForm")?.classList.toggle("hidden", tab !== "login");
   $("#studentRegisterForm")?.classList.toggle("hidden", tab !== "register");
+  showMessage("#studentLoginMessage", "");
+  showMessage("#studentRegisterMessage", "");
 }
 
-async function loadStudentProfile(user) {
+async function loadUserProfile(user) {
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
-    currentStudentProfile = snap.exists() ? snap.data() : {};
+    currentProfile = snap.exists() ? snap.data() : {};
   } catch (err) {
     console.error(err);
   }
@@ -345,14 +357,17 @@ async function registerStudent(event) {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: name });
     await setDoc(doc(db, "users", cred.user.uid), {
+      uid: cred.user.uid,
       name,
       email,
       whatsapp,
       country: "",
       education: "",
       major: "",
+      adminNotes: "",
       createdAt: serverTimestamp()
-    });
+    }, { merge: true });
+
     $("#studentRegisterForm").reset();
     closeModal("studentAuthModal");
     toast("تم إنشاء حسابك بنجاح...");
@@ -377,11 +392,20 @@ async function loginStudent(event) {
   try {
     await setPersistence(auth, browserLocalPersistence);
     const cred = await signInWithEmailAndPassword(auth, email, password);
+
     if (cred.user.uid === ADMIN_UID) {
-      await signOut(auth);
-      showMessage("#studentLoginMessage", "هذا حساب المدير. استخدم صفحة دخول الإدارة.");
+      $("#studentLoginForm").reset();
+      closeModal("studentAuthModal");
+      location.href = "admin.html";
       return;
     }
+
+    await setDoc(doc(db, "users", cred.user.uid), {
+      uid: cred.user.uid,
+      name: cred.user.displayName || email.split("@")[0],
+      email: cred.user.email || email
+    }, { merge: true });
+
     $("#studentLoginForm").reset();
     closeModal("studentAuthModal");
     toast("تم تسجيل الدخول بنجاح...");
@@ -396,7 +420,7 @@ async function submitConsultation(event) {
   event.preventDefault();
   if (!requireFirebase()) return;
 
-  if (!currentStudent) {
+  if (!currentUser) {
     showMessage("#consultationMessage", "يجب تسجيل الدخول إلى حساب الطالب أولاً.");
     setAuthTab("login");
     openModal("studentAuthModal");
@@ -416,10 +440,10 @@ async function submitConsultation(event) {
 
   try {
     await addDoc(collection(db, "consultations"), {
-      uid: currentStudent.uid,
-      studentName: currentStudentProfile.name || currentStudent.displayName || "",
-      studentEmail: currentStudent.email || "",
-      studentWhatsapp: currentStudentProfile.whatsapp || "",
+      uid: currentUser.uid,
+      studentName: currentProfile.name || currentUser.displayName || "",
+      studentEmail: currentUser.email || "",
+      studentWhatsapp: currentProfile.whatsapp || "",
       type,
       education,
       major,
@@ -442,7 +466,7 @@ function openScholarshipApplication(scholarshipId) {
   const scholarship = scholarships.find(s => s.id === scholarshipId);
   if (!scholarship) return;
 
-  if (!currentStudent) {
+  if (!currentUser) {
     toast("سجل الدخول إلى حساب الطالب أولاً.");
     setAuthTab("login");
     openModal("studentAuthModal");
@@ -492,10 +516,17 @@ document.querySelectorAll(".category-card").forEach(card => {
 });
 
 $("#menuToggle")?.addEventListener("click", () => $("#mainNav")?.classList.toggle("open"));
-$("#loginOpen")?.addEventListener("click", () => openModal("loginModal"));
+
+$("#loginOpen")?.addEventListener("click", () => {
+  if (currentUser && currentUser.uid === ADMIN_UID) {
+    location.href = "admin.html";
+    return;
+  }
+  openModal("loginModal");
+});
 
 $("#studentAccountOpen")?.addEventListener("click", () => {
-  if (currentStudent) {
+  if (currentUser && currentUser.uid !== ADMIN_UID) {
     location.href = "dashboard.html";
   } else {
     setAuthTab("login");
@@ -504,7 +535,7 @@ $("#studentAccountOpen")?.addEventListener("click", () => {
 });
 
 $("#consultationOpen")?.addEventListener("click", () => {
-  if (!currentStudent) {
+  if (!currentUser) {
     toast("سجل الدخول إلى حساب الطالب لطلب استشارة.");
     setAuthTab("login");
     openModal("studentAuthModal");
@@ -517,13 +548,13 @@ $("#loginForm")?.addEventListener("submit", async event => {
   event.preventDefault();
   if (!requireFirebase()) return;
   try {
+    await setPersistence(auth, browserLocalPersistence);
     const cred = await signInWithEmailAndPassword(
       auth,
       $("#adminEmail").value,
       $("#adminPassword").value
     );
     if (cred.user.uid !== ADMIN_UID) {
-      await signOut(auth);
       showMessage("#loginMessage", "هذا الحساب ليس حساب مدير الموقع.");
       return;
     }
@@ -551,18 +582,16 @@ $("#scholarshipGrid")?.addEventListener("click", event => {
 
 if ($("#year")) $("#year").textContent = new Date().getFullYear();
 
-updateStudentAccountButton(null);
+updateAccountButtons(null);
 
 if (firebaseReady) {
-  onAuthStateChanged(auth, user => {
-    if (user && user.uid !== ADMIN_UID) {
-      currentStudent = user;
-      updateStudentAccountButton(user);
-      loadStudentProfile(user);
+  onAuthStateChanged(auth, async user => {
+    currentUser = user || null;
+    updateAccountButtons(currentUser);
+    if (currentUser) {
+      await loadUserProfile(currentUser);
     } else {
-      currentStudent = null;
-      currentStudentProfile = {};
-      updateStudentAccountButton(null);
+      currentProfile = {};
     }
   });
 }
