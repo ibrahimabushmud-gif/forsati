@@ -29,7 +29,8 @@ function toast(message) {
   if (!el) return;
   el.textContent = message;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 3000);
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 3000);
 }
 
 function esc(value = "") {
@@ -335,17 +336,31 @@ if (!firebaseReady) {
   window.location.replace("index.html");
 } else {
   let loadedOnce = false;
+  let guestRedirectTimer = null;
+
   onAuthStateChanged(auth, async user => {
     if (isLoggingOut) return;
+    clearTimeout(guestRedirectTimer);
+
     if (user === undefined) return;
     if (!user) {
-      if (loadedOnce) window.location.replace("index.html");
+      if (loadedOnce) {
+        window.location.replace("index.html");
+        return;
+      }
+      guestRedirectTimer = setTimeout(() => {
+        if (!auth.currentUser && !isLoggingOut) {
+          window.location.replace("index.html");
+        }
+      }, 900);
       return;
     }
+
     if (user.uid !== ADMIN_UID) {
       window.location.replace("index.html");
       return;
     }
+
     loadedOnce = true;
     if ($("#adminStatusText")) {
       $("#adminStatusText").textContent = `مرحباً بالمدير (${user.email || ""}) — الجلسة محفوظة`;
