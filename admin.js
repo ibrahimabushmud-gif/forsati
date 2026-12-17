@@ -22,6 +22,7 @@ const ADMIN_UID = "xYvjwdoysTUXRtncsPJb9XBQrnX2";
 
 let studentsCache = [];
 let editingStudentId = null;
+let isLoggingOut = false;
 
 function toast(message) {
   const el = $("#toast");
@@ -319,22 +320,30 @@ $("#adminConsultationsList")?.addEventListener("click", async event => {
 });
 
 $("#adminLogoutBtn")?.addEventListener("click", async () => {
-  await signOut(auth);
-  location.href = "index.html";
+  if (isLoggingOut) return;
+  isLoggingOut = true;
+  try {
+    await signOut(auth);
+  } catch (err) {
+    console.error(err);
+  } finally {
+    window.location.replace("index.html");
+  }
 });
 
 if (!firebaseReady) {
-  location.href = "index.html";
+  window.location.replace("index.html");
 } else {
   let loadedOnce = false;
   onAuthStateChanged(auth, async user => {
+    if (isLoggingOut) return;
     if (user === undefined) return;
     if (!user) {
-      if (loadedOnce) location.href = "index.html";
+      if (loadedOnce) window.location.replace("index.html");
       return;
     }
     if (user.uid !== ADMIN_UID) {
-      location.href = "index.html";
+      window.location.replace("index.html");
       return;
     }
     loadedOnce = true;
