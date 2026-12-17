@@ -1,0 +1,1450 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>لوحة الطالب | فرصتي</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --navy: #0f2744;
+      --navy2: #16375f;
+      --blue: #1767b2;
+      --blue-dark: #0e5293;
+      --blue-soft: #eaf3fb;
+      --gold: #e9b44c;
+      --green: #16834a;
+      --red: #c44536;
+      --ink: #172b42;
+      --muted: #64748b;
+      --line: #e4ecf3;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --radius: 16px;
+      --shadow: 0 6px 22px rgba(15, 39, 68, 0.06);
+    }
+
+    body {
+      margin: 0;
+      font-family: "Cairo", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .hidden { display: none !important; }
+
+    /* الهيكل العام */
+    .dash-layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      min-height: 100vh;
+    }
+
+    /* القائمة الجانبية */
+    .sidebar {
+      background: linear-gradient(180deg, #0d233d 0%, #123155 100%);
+      color: #fff;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 40;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 21px;
+      font-weight: 900;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #2180d3, #0e477d);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand-link small {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #a6bdd4;
+    }
+
+    .close-sidebar-btn {
+      display: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      font-size: 18px;
+    }
+
+    .side-user {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 14px;
+    }
+
+    .avatar-circle {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: var(--navy);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 19px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .side-user-info {
+      min-width: 0;
+    }
+
+    .side-user-info strong {
+      display: block;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .side-user-info small {
+      display: block;
+      font-size: 11px;
+      color: #a6bdd4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-pill {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: rgba(233, 180, 76, 0.2);
+      color: var(--gold);
+    }
+
+    .side-nav {
+      display: grid;
+      gap: 6px;
+    }
+
+    .nav-item {
+      border: 0;
+      background: transparent;
+      color: #bdd0e3;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: right;
+      transition: all 0.2s ease;
+    }
+
+    .nav-item i {
+      width: 20px;
+      text-align: center;
+      font-size: 15px;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: #fff;
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, #1b72c4, #14589a);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(7, 23, 42, 0.3);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: grid;
+      gap: 8px;
+    }
+
+    .back-home-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #dce8f5;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .logout-btn {
+      border: 1px solid rgba(240, 120, 110, 0.3);
+      background: rgba(220, 68, 55, 0.15);
+      color: #ffc5be;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .logout-btn:hover {
+      background: rgba(220, 68, 55, 0.28);
+      color: #fff;
+    }
+
+    /* المحتوى الرئيسي */
+    .main-area {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #f6f9fc;
+      color: var(--navy);
+      font-size: 18px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--navy);
+    }
+
+    .topbar-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .content-wrap {
+      padding: 26px 28px 50px;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* الأزرار */
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #1b72c4, #13579a);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(23, 103, 178, 0.22);
+    }
+
+    .btn-primary:hover { transform: translateY(-1px); }
+
+    .btn-outline {
+      background: #fff;
+      border: 1px solid #d5e1ec;
+      color: var(--navy);
+    }
+
+    .btn-outline:hover { background: #f6f9fc; }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f2c057, #df9f2f);
+      color: #102741;
+    }
+
+    /* البطاقات */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .card-head p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* بانر الترحيب ونسبة الاكتمال */
+    .welcome-banner {
+      background: linear-gradient(125deg, #0f2744 0%, #17548f 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 26px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      box-shadow: 0 14px 32px rgba(15, 39, 68, 0.16);
+    }
+
+    .welcome-banner h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .welcome-banner p {
+      margin: 0;
+      font-size: 13.5px;
+      color: #c8dced;
+      max-width: 560px;
+    }
+
+    .progress-box {
+      min-width: 250px;
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f2c057, #ffd97d);
+      border-radius: 20px;
+      transition: width 0.4s ease;
+    }
+
+    /* الإحصائيات */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .stat-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--navy);
+      line-height: 1.2;
+    }
+
+    .stat-box span {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* ملاحظة الإدارة */
+    .admin-note-alert {
+      background: #fff9eb;
+      border: 1px solid #f5dca0;
+      border-right: 4px solid var(--gold);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+
+    .admin-note-alert strong {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #8f610d;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .admin-note-alert p {
+      margin: 0;
+      font-size: 13.5px;
+      color: #5e4414;
+    }
+
+    /* رفع الصورة الشخصية */
+    .avatar-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      padding: 18px;
+      background: #f8fbfe;
+      border: 1px dashed #c4d7e8;
+      border-radius: 14px;
+      margin-bottom: 22px;
+    }
+
+    .avatar-preview {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      font-weight: 900;
+      overflow: hidden;
+      border: 3px solid #fff;
+      box-shadow: 0 6px 18px rgba(15, 39, 68, 0.14);
+      flex-shrink: 0;
+    }
+
+    .avatar-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-upload-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* النماذج وحقول النسخ السريع */
+    .section-divider {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--blue);
+      margin: 26px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-divider:first-of-type { margin-top: 6px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #3f556b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .input-with-copy {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid #d7e2ec;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 13.5px;
+      color: var(--ink);
+      background: #fbfdff;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .field textarea {
+      min-height: 95px;
+      resize: vertical;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      background: #fff;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(23, 103, 178, 0.12);
+    }
+
+    .field input[readonly] {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    .copy-btn {
+      border: 1px solid #d7e5f2;
+      background: #f2f7fc;
+      color: var(--blue);
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 13px;
+      flex-shrink: 0;
+      transition: 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+
+    /* الحقول الإضافية من الإدارة */
+    .custom-fields-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .custom-field-item {
+      background: #f8fbfe;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .custom-field-item small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .custom-field-item strong {
+      font-size: 14px;
+      color: var(--navy);
+      word-break: break-word;
+    }
+
+    /* قائمة التحقق للأوراق */
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .check-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fbfdff;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .check-card:hover {
+      border-color: #b7d3ea;
+      background: #fff;
+    }
+
+    .check-card input {
+      width: 19px;
+      height: 19px;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+
+    .check-card.done {
+      background: #f1fbf5;
+      border-color: #bce4cb;
+    }
+
+    .check-card strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--navy);
+    }
+
+    .check-card small {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* المنح المحفوظة والاستشارات */
+    .saved-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .saved-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      background: #fbfdff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .saved-card h3 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--navy);
+    }
+
+    .saved-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .saved-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .consult-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .consult-item {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 16px 18px;
+      background: #fbfdff;
+    }
+
+    .consult-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      padding: 4px 11px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: #fef6e7;
+      color: #b77710;
+    }
+
+    .badge.done {
+      background: #e7f6ee;
+      color: var(--green);
+    }
+
+    .admin-reply-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #eef6fd;
+      border-right: 3px solid var(--blue);
+      font-size: 13px;
+      color: var(--navy);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(8, 26, 48, 0.28);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: 0.25s;
+      z-index: 90;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 25, 45, 0.55);
+      z-index: 35;
+    }
+
+    /* التجاوب مع الجوال */
+    @media (max-width: 960px) {
+      .dash-layout { grid-template-columns: 1fr; }
+
+      .sidebar {
+        position: fixed;
+        right: -290px;
+        top: 0;
+        bottom: 0;
+        width: 270px;
+        transition: right 0.28s ease;
+      }
+
+      .sidebar.open { right: 0; }
+      .sidebar-overlay.open { display: block; }
+      .mobile-menu-btn, .close-sidebar-btn { display: inline-grid; place-items: center; }
+
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content-wrap { padding: 20px 16px 40px; }
+      .topbar { padding: 14px 16px; }
+    }
+
+    @media (max-width: 650px) {
+      .form-grid,
+      .checklist-grid,
+      .saved-grid,
+      .custom-fields-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .stat-box { padding: 14px; }
+      .progress-box { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="dash-layout">
+  <!-- القائمة الجانبية -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <a class="brand-link" href="index.html">
+        <span class="brand-mark">ف</span>
+        <span>فُرصتي<small>بوابة الطالب</small></span>
+      </a>
+      <button class="close-sidebar-btn" id="closeSidebarBtn" type="button" aria-label="إغلاق القائمة">×</button>
+    </div>
+
+    <div class="side-user">
+      <div class="avatar-circle" id="sideAvatar">ط</div>
+      <div class="side-user-info">
+        <strong id="sideName">جارٍ التحميل...</strong>
+        <small id="sideEmail"></small>
+        <span class="status-pill" id="sideStatusBadge">حساب طالب نشط</span>
+      </div>
+    </div>
+
+    <nav class="side-nav" aria-label="أقسام لوحة الطالب">
+      <button type="button" class="nav-item active" data-section="overview">
+        <i class="fa-solid fa-house"></i>
+        <span>نظرة عامة</span>
+      </button>
+      <button type="button" class="nav-item" data-section="profile">
+        <i class="fa-solid fa-id-card"></i>
+        <span>ملفي للتقديم (البيانات الكاملة)</span>
+      </button>
+      <button type="button" class="nav-item" data-section="documents">
+        <i class="fa-solid fa-folder-open"></i>
+        <span>مستنداتي وجاهزية الأوراق</span>
+      </button>
+      <button type="button" class="nav-item" data-section="saved">
+        <i class="fa-solid fa-bookmark"></i>
+        <span>المنح المحفوظة</span>
+      </button>
+      <button type="button" class="nav-item" data-section="consultations">
+        <i class="fa-solid fa-comments"></i>
+        <span>استشاراتي وطلباتي</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a class="back-home-btn" href="index.html">
+        <i class="fa-solid fa-arrow-right"></i>
+        <span>العودة للموقع الرئيسي</span>
+      </a>
+      <button type="button" class="logout-btn" id="logoutBtn">
+        <i class="fa-solid fa-right-from-bracket"></i>
+        تسجيل الخروج
+      </button>
+    </div>
+  </aside>
+
+  <!-- مساحة العمل -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-right">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="فتح القائمة">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div>
+          <h1 id="pageTitle">نظرة عامة</h1>
+          <div class="topbar-sub" id="topGreeting">أهلاً بك في مساحتك الأكاديمية</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-outline" id="copyAllDataBtn" title="نسخ ملخص بياناتك الجاهز للتقديم">
+          <i class="fa-regular fa-copy"></i>
+          <span>نسخ بياناتي</span>
+        </button>
+        <a class="btn btn-primary" href="index.html#scholarships">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <span>تصفح المنح</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="content-wrap">
+
+      <!-- 1. قسم النظرة العامة -->
+      <section class="dash-section" id="sec-overview">
+        <div class="welcome-banner">
+          <div>
+            <h2 id="bannerWelcome">مرحباً بك في لوحة فرصتي</h2>
+            <p>أكمل ملفك الأكاديمي مرة واحدة لتكون جميع بياناتك وروابط مستنداتك جاهزة للنسخ والتقديم الفوري على أي منحة.</p>
+          </div>
+
+          <div class="progress-box">
+            <div class="progress-label">
+              <span>اكتمال ملف التقديم</span>
+              <span id="completionPercentText">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="completionBarFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-note-alert hidden" id="adminNotesBox">
+          <strong><i class="fa-solid fa-bell"></i> رسالة وملاحظات من إدارة فرصتي</strong>
+          <p id="adminNotesText"></p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-icon"><i class="fa-solid fa-chart-pie"></i></div>
+            <div>
+              <strong id="statCompletion">0%</strong>
+              <span>اكتمال الملف</span>
+            </div>
+          </div>
+
+          <div class="stat-box">
+            <div class="stat-icon"><i class="fa-solid fa-file-circle-check"></i></div>
+            <div>
+              <strong id="statDocsReady">0 / 8</strong>
+              <span>أوراق جاهزة</span>
+            </div>
+          </div>
+
+          <div class="stat-box">
+            <div class="stat-icon"><i class="fa-solid fa-bookmark"></i></div>
+            <div>
+              <strong id="statSaved">0</strong>
+              <span>منح محفوظة</span>
+            </div>
+          </div>
+
+          <div class="stat-box">
+            <div class="stat-icon"><i class="fa-solid fa-headset"></i></div>
+            <div>
+              <strong id="statConsultations">0</strong>
+              <span>طلبات استشارة</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- الحقول الإضافية التي تضيفها الإدارة لحساب الطالب -->
+        <div class="card hidden" id="adminCustomFieldsCard">
+          <div class="card-head">
+            <div>
+              <h2><i class="fa-solid fa-sparkles"></i> تفاصيل إضافية مضافة من الإدارة</h2>
+              <p>بيانات وتحديثات خاصة بحسابك أضافها فريق فرصتي.</p>
+            </div>
+          </div>
+          <div class="custom-fields-grid" id="adminCustomFieldsList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2><i class="fa-solid fa-bolt"></i> اختصارات سريعة</h2>
+              <p>ابدأ من هنا لتجهيز ملفك الأكاديمي بسرعة.</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" data-jump="profile">
+              <i class="fa-solid fa-pen"></i> استكمال بيانات التقديم
+            </button>
+            <button type="button" class="btn btn-outline" data-jump="documents">
+              <i class="fa-solid fa-list-check"></i> تجهيز قائمة الأوراق
+            </button>
+            <button type="button" class="btn btn-gold" data-jump="consultations">
+              <i class="fa-solid fa-paper-plane"></i> طلب استشارة أكاديمية
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. قسم الملف الشخصي الكامل للتقديم -->
+      <section class="dash-section hidden" id="sec-profile">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2><i class="fa-solid fa-id-card"></i> ملف الطالب الكامل للتقديم</h2>
+              <p>احفظ كل بياناتك هنا واضغط زر النسخ بجانب أي حقل عند تعبئة نماذج المنح.</p>
+            </div>
+          </div>
+
+          <!-- الصورة الشخصية للطالب -->
+          <div class="avatar-upload-box">
+            <div class="avatar-preview" id="photoPreview">ط</div>
+            <div style="flex:1;min-width:220px;">
+              <strong style="display:block;font-size:15px;color:var(--navy);margin-bottom:4px;">صورتك الشخصية</strong>
+              <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted);">تُضغط الصورة تلقائياً وتُحفظ بأمان في حسابك وتظهر لإدارة المنصة عند مراجعة ملفك.</p>
+              <div class="avatar-upload-actions">
+                <label class="btn btn-primary" style="cursor:pointer;">
+                  <i class="fa-solid fa-camera"></i> اختيار صورة شخصية
+                  <input type="file" id="photoInput" accept="image/*" hidden>
+                </label>
+                <button type="button" class="btn btn-outline hidden" id="removePhotoBtn">حذف الصورة</button>
+              </div>
+            </div>
+          </div>
+
+          <form id="studentFullProfileForm">
+            <div class="section-divider"><i class="fa-solid fa-user"></i> البيانات الشخصية وبيانات الجواز</div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f_name">الاسم الكامل بالعربية</label>
+                <div class="input-with-copy">
+                  <input id="f_name" type="text" required>
+                  <button type="button" class="copy-btn" data-copy="f_name" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_englishName">الاسم بالإنجليزية (كما في جواز السفر)</label>
+                <div class="input-with-copy">
+                  <input id="f_englishName" type="text" placeholder="Example: Yousef Mohammed AlQahwaji" dir="ltr">
+                  <button type="button" class="copy-btn" data-copy="f_englishName" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_email">البريد الإلكتروني</label>
+                <div class="input-with-copy">
+                  <input id="f_email" type="email" readonly dir="ltr">
+                  <button type="button" class="copy-btn" data-copy="f_email" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_whatsapp">رقم الواتساب (مع مفتاح الدولة)</label>
+                <div class="input-with-copy">
+                  <input id="f_whatsapp" type="tel" dir="ltr" placeholder="+97059...">
+                  <button type="button" class="copy-btn" data-copy="f_whatsapp" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_birthDate">تاريخ الميلاد</label>
+                <div class="input-with-copy">
+                  <input id="f_birthDate" type="date">
+                  <button type="button" class="copy-btn" data-copy="f_birthDate" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_nationality">الجنسية</label>
+                <div class="input-with-copy">
+                  <input id="f_nationality" type="text" placeholder="مثال: فلسطيني">
+                  <button type="button" class="copy-btn" data-copy="f_nationality" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_country">دولة الإقامة الحالية</label>
+                <div class="input-with-copy">
+                  <input id="f_country" type="text" placeholder="مثال: فلسطين">
+                  <button type="button" class="copy-btn" data-copy="f_country" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_city">المدينة / العنوان</label>
+                <div class="input-with-copy">
+                  <input id="f_city" type="text" placeholder="مثال: غزة / خان يونس">
+                  <button type="button" class="copy-btn" data-copy="f_city" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_passportNo">رقم جواز السفر / الهوية</label>
+                <div class="input-with-copy">
+                  <input id="f_passportNo" type="text" dir="ltr" placeholder="اختياري لتسهيل التقديم">
+                  <button type="button" class="copy-btn" data-copy="f_passportNo" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_passportExpiry">تاريخ انتهاء جواز السفر</label>
+                <div class="input-with-copy">
+                  <input id="f_passportExpiry" type="date">
+                  <button type="button" class="copy-btn" data-copy="f_passportExpiry" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-divider"><i class="fa-solid fa-graduation-cap"></i> البيانات الأكاديمية وهدف المنحة</div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f_education">المرحلة الدراسية الحالية</label>
+                <select id="f_education">
+                  <option value="">اختر المرحلة</option>
+                  <option>ثانوية عامة</option>
+                  <option>دبلوم</option>
+                  <option>بكالوريوس</option>
+                  <option>ماجستير</option>
+                  <option>دكتوراه</option>
+                  <option>خريج</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f_institution">اسم الجامعة أو المدرسة</label>
+                <div class="input-with-copy">
+                  <input id="f_institution" type="text" placeholder="مثال: الكلية الجامعية للعلوم التطبيقية">
+                  <button type="button" class="copy-btn" data-copy="f_institution" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_major">التخصص الحالي</label>
+                <div class="input-with-copy">
+                  <input id="f_major" type="text" placeholder="مثال: تكنولوجيا المعلومات">
+                  <button type="button" class="copy-btn" data-copy="f_major" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_gpa">المعدل التراكمي / معدل الثانوية</label>
+                <div class="input-with-copy">
+                  <input id="f_gpa" type="text" placeholder="مثال: 85% أو 3.6/4.0">
+                  <button type="button" class="copy-btn" data-copy="f_gpa" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_gradYear">سنة التخرج (أو المتوقعة)</label>
+                <input id="f_gradYear" type="text" placeholder="مثال: 2027">
+              </div>
+
+              <div class="field">
+                <label for="f_targetDegree">الدرجة المستهدفة للمنحة</label>
+                <select id="f_targetDegree">
+                  <option value="">اختر الدرجة</option>
+                  <option>بكالوريوس</option>
+                  <option>ماجستير</option>
+                  <option>دكتوراه</option>
+                  <option>دبلوم</option>
+                  <option>تدريب</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f_targetMajor">التخصص المطلوب في المنحة</label>
+                <div class="input-with-copy">
+                  <input id="f_targetMajor" type="text" placeholder="مثال: هندسة البرمجيات / الذكاء الاصطناعي">
+                  <button type="button" class="copy-btn" data-copy="f_targetMajor" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_preferredCountries">الدول المفضلة للدراسة</label>
+                <div class="input-with-copy">
+                  <input id="f_preferredCountries" type="text" placeholder="مثال: تركيا، إيطاليا، ألمانيا">
+                  <button type="button" class="copy-btn" data-copy="f_preferredCountries" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-divider"><i class="fa-solid fa-language"></i> اللغات والمهارات والنبذة الشخصية</div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f_englishLevel">مستوى اللغة الإنجليزية</label>
+                <select id="f_englishLevel">
+                  <option value="">اختر المستوى</option>
+                  <option>مبتدئ (A1-A2)</option>
+                  <option>متوسط (B1)</option>
+                  <option>فوق المتوسط (B2)</option>
+                  <option>متقدم (C1-C2)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f_languageTest">شهادة اللغة والدرجة (إن وجدت)</label>
+                <div class="input-with-copy">
+                  <input id="f_languageTest" type="text" placeholder="مثال: IELTS 6.5 أو Duolingo 110">
+                  <button type="button" class="copy-btn" data-copy="f_languageTest" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f_otherLanguages">لغات أخرى</label>
+                <input id="f_otherLanguages" type="text" placeholder="مثال: التركية (مبتدئ)">
+              </div>
+
+              <div class="field">
+                <label for="f_skills">المهارات والدورات الرئيسية</label>
+                <div class="input-with-copy">
+                  <input id="f_skills" type="text" placeholder="مثال: التصميم، البرمجة، إدارة المشاريع">
+                  <button type="button" class="copy-btn" data-copy="f_skills" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field full">
+                <label for="f_experience">الخبرات التطوعية والعملية والإنجازات</label>
+                <div class="input-with-copy">
+                  <textarea id="f_experience" placeholder="اذكر أهم أعمالك التطوعية، جوائزك، أو مشاريعك لتكون جاهزة للنسخ في نماذج المنح..."></textarea>
+                  <button type="button" class="copy-btn" data-copy="f_experience" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+
+              <div class="field full">
+                <label for="f_bio">نبذة شخصية / مسودة رسالة الدافع المختصرة</label>
+                <div class="input-with-copy">
+                  <textarea id="f_bio" placeholder="اكتب فقرة تعريفية قوية عن نفسك وطموحك الأكاديمي..."></textarea>
+                  <button type="button" class="copy-btn" data-copy="f_bio" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+              <button type="submit" class="btn btn-primary" id="saveProfileBtn">
+                <i class="fa-solid fa-floppy-disk"></i> حفظ جميع بياناتي
+              </button>
+              <span id="profileSaveStatus" style="font-size:13px;font-weight:700;"></span>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 3. قسم المستندات وجاهزية الأوراق -->
+      <section class="dash-section hidden" id="sec-documents">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2><i class="fa-solid fa-list-check"></i> قائمة التحقق من أوراق التقديم</h2>
+              <p>حدّد الأوراق التي أصبحت جاهزة لديك لمتابعة استعدادك للمنح.</p>
+            </div>
+          </div>
+          <div class="checklist-grid" id="checklistContainer"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2><i class="fa-solid fa-link"></i> روابط مستنداتك (Google Drive / Dropbox)</h2>
+              <p>احفظ روابط ملفاتك السحابية هنا لتصل إليها بسرعة من أي جهاز وتشاركها مع مستشارك الأكاديمي.</p>
+            </div>
+          </div>
+
+          <form id="docsLinksForm" class="form-grid">
+            <div class="field">
+              <label for="doc_cvUrl">رابط السيرة الذاتية (CV)</label>
+              <div class="input-with-copy">
+                <input id="doc_cvUrl" type="url" dir="ltr" placeholder="https://drive.google.com/...">
+                <button type="button" class="copy-btn" data-copy="doc_cvUrl" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="doc_transcriptUrl">رابط الشهادات وكشف العلامات</label>
+              <div class="input-with-copy">
+                <input id="doc_transcriptUrl" type="url" dir="ltr" placeholder="https://drive.google.com/...">
+                <button type="button" class="copy-btn" data-copy="doc_transcriptUrl" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="doc_passportUrl">رابط جواز السفر / الهوية</label>
+              <div class="input-with-copy">
+                <input id="doc_passportUrl" type="url" dir="ltr" placeholder="https://drive.google.com/...">
+                <button type="button" class="copy-btn" data-copy="doc_passportUrl" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="doc_motivationUrl">رابط رسالة الدافع (SOP)</label>
+              <div class="input-with-copy">
+                <input id="doc_motivationUrl" type="url" dir="ltr" placeholder="https://drive.google.com/...">
+                <button type="button" class="copy-btn" data-copy="doc_motivationUrl" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="doc_recommendationUrl">رابط رسائل التوصية</label>
+              <div class="input-with-copy">
+                <input id="doc_recommendationUrl" type="url" dir="ltr" placeholder="https://drive.google.com/...">
+                <button type="button" class="copy-btn" data-copy="doc_recommendationUrl" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="doc_portfolioUrl">رابط LinkedIn أو معرض الأعمال</label>
+              <div class="input-with-copy">
+                <input id="doc_portfolioUrl" type="url" dir="ltr" placeholder="https://linkedin.com/in/...">
+                <button type="button" class="copy-btn" data-copy="doc_portfolioUrl" title="نسخ"><i class="fa-regular fa-copy"></i></button>
+              </div>
+            </div>
+
+            <div class="field full">
+              <button type="submit" class="btn btn-primary" style="width:fit-content;">
+                <i class="fa-solid fa-floppy-disk"></i> حفظ روابط المستندات
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 4. قسم المنح المحفوظة -->
+      <section class="dash-section hidden" id="sec-saved">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2><i class="fa-solid fa-bookmark"></i> المنح المحفوظة في مفضلتي</h2>
+              <p>تابع المنح التي تهمك وارجع إليها قبل انتهاء موعد التقديم.</p>
+            </div>
+            <a class="btn btn-outline" href="index.html#scholarships">استكشاف المزيد من المنح</a>
+          </div>
+
+          <div class="saved-grid" id="savedScholarshipsGrid">
+            <p style="color:var(--muted);">جارٍ تحميل المنح المحفوظة...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. قسم الاستشارات -->
+      <section class="dash-section hidden" id="sec-consultations">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2><i class="fa-solid fa-paper-plane"></i> إرسال طلب استشارة أكاديمية جديدة</h2>
+              <p>سيراجع فريق فرصتي ملفك وطلبك ويتواصل معك أو يضع الرد هنا مباشرة.</p>
+            </div>
+          </div>
+
+          <form id="dashConsultationForm" class="form-grid">
+            <div class="field">
+              <label for="c_type">نوع الاستشارة</label>
+              <select id="c_type" required>
+                <option value="">اختر نوع الاستشارة</option>
+                <option value="اختيار منحة">اختيار منحة مناسبة</option>
+                <option value="السيرة الذاتية">إعداد ومراجعة السيرة الذاتية CV</option>
+                <option value="رسالة الدافع">كتابة ومراجعة رسالة الدافع SOP</option>
+                <option value="التقديم">خطوات التقديم للمنحة</option>
+                <option value="اللغة">شروط اللغة IELTS / TOEFL</option>
+                <option value="أخرى">استشارة أخرى</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="c_preferredTime">الموعد المفضل للتواصل</label>
+              <input id="c_preferredTime" type="text" placeholder="مثال: مساءً عبر واتساب">
+            </div>
+
+            <div class="field full">
+              <label for="c_details">تفاصيل الاستشارة</label>
+              <textarea id="c_details" required placeholder="اشرح لنا كيف يمكننا مساعدتك..."></textarea>
+            </div>
+
+            <div class="field full">
+              <button type="submit" class="btn btn-primary" style="width:fit-content;">
+                <i class="fa-solid fa-paper-plane"></i> إرسال الطلب
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2><i class="fa-solid fa-clock-rotate-left"></i> سجل طلباتي واستشاراتي</h2>
+              <p>حالة كل طلب وردود فريق فرصتي.</p>
+            </div>
+          </div>
+          <div class="consult-list" id="dashConsultationsList">
+            <p style="color:var(--muted);">جارٍ تحميل الاستشارات...</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="dashboard.js"></script>
+</body>
+</html>
