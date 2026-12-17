@@ -239,6 +239,7 @@
 
   <div class="dash-tabs" role="tablist">
     <button class="dash-tab-btn active" type="button" data-dash-tab="profile">ملفي الشخصي والأكاديمي</button>
+    <button class="dash-tab-btn" type="button" data-dash-tab="documents">ملفاتي ومستنداتي (PDF)</button>
     <button class="dash-tab-btn" type="button" data-dash-tab="consultations">استشاراتي</button>
     <button class="dash-tab-btn" type="button" data-dash-tab="notes">ملاحظات الإدارة</button>
   </div>
@@ -291,6 +292,62 @@
       </div>
       <div class="form-message" id="profileMessage" role="status"></div>
     </form>
+  </section>
+
+  <!-- تبويب ملفاتي ومستنداتي PDF -->
+  <section class="dash-card hidden" id="panel-documents">
+    <h2>ملفاتي ومستنداتي الأكاديمية (PDF)</h2>
+    <p class="muted">أضف ونظّم ملفاتك بصيغة PDF (الشهادات، كشوف العلامات، رسائل التوصية، خطاب الدافع، عدم محكومية، شهادة الميلاد، وغيرها) لتبقى محفوظة في ملفك.</p>
+
+    <form id="studentDocForm" style="display:grid;gap:14px;">
+      <div class="dash-grid-2">
+        <label>
+          نوع المستند
+          <select id="docCategory" required>
+            <option value="">اختر نوع المستند</option>
+            <option value="الشهادات وكشوف العلامات">الشهادات وكشوف العلامات</option>
+            <option value="رسالة توصية">رسالة توصية (Recommendation Letter)</option>
+            <option value="خطاب الدافع والسيرة الذاتية">خطاب الدافع (SOP) / السيرة الذاتية (CV)</option>
+            <option value="شهادة عدم محكومية">شهادة عدم محكومية</option>
+            <option value="شهادة الميلاد">شهادة الميلاد</option>
+            <option value="جواز السفر أو الهوية">جواز السفر أو الهوية</option>
+            <option value="شهادة لغة أو دورات">شهادة لغة أو دورات</option>
+            <option value="مستند آخر">مستند آخر</option>
+          </select>
+        </label>
+
+        <label>
+          عنوان المستند
+          <input type="text" id="docTitle" maxlength="120" required placeholder="مثال: كشف علامات التوجيهي - PDF">
+        </label>
+      </div>
+
+      <div class="dash-grid-2">
+        <label>
+          اختيار ملف PDF من جهازك
+          <input type="file" id="docPdfFile" accept="application/pdf,.pdf">
+        </label>
+
+        <label>
+          رابط مباشر للملف (اختياري - Google Drive أو غيره)
+          <input type="url" id="docExternalUrl" placeholder="https://drive.google.com/...">
+        </label>
+      </div>
+
+      <label>
+        ملاحظة حول المستند (اختياري)
+        <input type="text" id="docNote" maxlength="200" placeholder="مثال: مترجم ومصدق، أو يحتاج تحديث">
+      </label>
+
+      <div>
+        <button class="btn btn-gold" type="submit" id="saveDocBtn">حفظ المستند في ملفي</button>
+      </div>
+      <div class="form-message" id="docMessage" role="status"></div>
+    </form>
+
+    <div id="studentDocsList" class="dash-list" style="margin-top:8px;">
+      <p class="muted">جارٍ تحميل المستندات المحفوظة...</p>
+    </div>
   </section>
 
   <!-- تبويب الاستشارات -->
