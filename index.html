@@ -11,10 +11,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 
 <body>
+
+<!-- شريط الأخبار والتنبيهات العاجلة -->
+<div class="ticker-bar" aria-label="أخبار وتنبيهات المنح">
+  <div class="container ticker-inner">
+    <span class="ticker-badge">عاجل</span>
+    <div class="ticker-track">
+      <span>✦ تابع أحدث المنح الدراسية والفرص الأكاديمية المحدثة عبر منصة فرصتي</span>
+      <span>✦ سجل دخولك لحفظ بياناتك ومتابعة استشاراتك الأكاديمية بسهولة</span>
+      <span>✦ انضم لقناة فرصتي الرسمية ليصلك جديد المنح والمواعيد أولاً بأول</span>
+    </div>
+  </div>
+</div>
 
 <header class="site-header">
   <div class="container nav-wrap">
@@ -35,7 +47,13 @@
     </nav>
 
     <div class="nav-actions">
-      <button class="btn btn-outline" id="studentAccountOpen" type="button">حساب الطالب</button>
+      <div class="student-menu-wrap" style="position:relative;">
+        <button class="btn btn-outline" id="studentAccountOpen" type="button">حساب الطالب</button>
+        <div class="student-dropdown hidden" id="studentAccountDropdown">
+          <a href="dashboard.html">لوحتي</a>
+          <button type="button" id="homeStudentLogoutBtn">تسجيل الخروج</button>
+        </div>
+      </div>
       <button class="btn btn-outline" id="loginOpen" type="button">دخول الإدارة</button>
       <a class="btn btn-primary" href="#scholarships">اكتشف المنح <span>←</span></a>
     </div>
@@ -97,6 +115,28 @@
       <div class="floating-note note-two">🌍 فرص في أكثر من دولة</div>
     </div>
 
+  </div>
+</section>
+
+<!-- شريط الإحصائيات المميزة -->
+<section class="stats-strip-section">
+  <div class="container stats-strip-grid">
+    <div class="stat-box">
+      <strong>100%</strong>
+      <span>روابط تقديم أصلية ومباشرة</span>
+    </div>
+    <div class="stat-box">
+      <strong>+2,400</strong>
+      <span>طالب مستفيد ومتابع أكاديمياً</span>
+    </div>
+    <div class="stat-box">
+      <strong>95%</strong>
+      <span>دقة تنظيم الملفات والتوجيه</span>
+    </div>
+    <div class="stat-box">
+      <strong>مجاناً</strong>
+      <span>دليل المنح والبحث والفرص</span>
+    </div>
   </div>
 </section>
 
@@ -245,6 +285,51 @@
         <b>←</b>
       </a>
 
+    </div>
+  </div>
+</section>
+
+<!-- خدماتنا التعليمية -->
+<section class="section services-section" id="services">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="section-kicker">خدماتنا المتكاملة</span>
+        <h2>دعم أكاديمي من اختيار الفرصة حتى التقديم</h2>
+        <p>نرافقك في تنظيم ملفك الأكاديمي واختيار المسار الأنسب لطموحك.</p>
+      </div>
+    </div>
+
+    <div class="services-grid">
+      <article class="service-card">
+        <div class="service-head-bar"><span>🌍</span><strong>المنح الدراسية الدولية</strong></div>
+        <p>دليل منظم للفرص والمنح التعليمية مع روابط رسمية ومواعيد واضحة.</p>
+        <ul>
+          <li>✓ فرز الفرص حسب الدرجة والتمويل والدولة</li>
+          <li>✓ تجهيز قائمة المستندات المطلوبة لكل منحة</li>
+        </ul>
+        <a class="btn btn-outline full" href="#scholarships">تصفح المنح</a>
+      </article>
+
+      <article class="service-card">
+        <div class="service-head-bar"><span>📄</span><strong>تجهيز الملف ورسالة الدافع</strong></div>
+        <p>إرشادات عملية لكتابة رسالة دافع مقنعة وتنظيم السيرة الذاتية والوثائق.</p>
+        <ul>
+          <li>✓ صياغة أهدافك الأكاديمية بوضوح</li>
+          <li>✓ مراجعة المتطلبات الأساسية قبل التقديم</li>
+        </ul>
+        <a class="btn btn-outline full" href="#consultations">اطلب إرشاداً</a>
+      </article>
+
+      <article class="service-card">
+        <div class="service-head-bar"><span>💬</span><strong>الاستشارات الأكاديمية</strong></div>
+        <p>تواصل مباشر لمتابعة استفساراتك حول التخصصات والقبول ومواعيد التقديم.</p>
+        <ul>
+          <li>✓ متابعة حالة طلبك من داخل لوحة الطالب</li>
+          <li>✓ استجابة مباشرة عبر فريق المنصة</li>
+        </ul>
+        <a class="btn btn-primary full" href="#consultations">احجز استشارة</a>
+      </article>
     </div>
   </div>
 </section>
