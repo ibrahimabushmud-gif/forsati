@@ -17,6 +17,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendEmailVerification,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   signOut,
   updateProfile,
@@ -332,6 +333,16 @@ async function loadUserProfile(user) {
   }
 }
 
+function handleVerifyEmailPreview() {
+  const email = ($("#studentRegisterEmail")?.value || "").trim().toLowerCase();
+  if (!email || !isValidEmailFormat(email) || email.endsWith("@gmial.com") || email.endsWith("@gamil.com")) {
+    showMessage("#studentRegisterMessage", "اكتب بريداً إلكترونياً صحيحاً أولاً ليتم تجهيز رابط التحقق.");
+    return;
+  }
+  $("#emailVerificationBox")?.classList.remove("hidden");
+  showMessage("#studentRegisterMessage", "تم فحص البريد؛ عند الضغط على (إنشاء حسابي الآن) سنرسل رابط التحقق إلى بريدك.", true);
+}
+
 async function registerStudent(event) {
   event.preventDefault();
   if (!requireFirebase()) return;
@@ -342,6 +353,7 @@ async function registerStudent(event) {
   const whatsappNumber = $("#studentWhatsappNumber").value.trim();
   const password = $("#studentRegisterPassword").value;
   const confirmPassword = $("#studentRegisterConfirm").value;
+  const confirmed = $("#confirmDataCheckbox")?.checked;
 
   if (!name || !email || !whatsappNumber || !password) {
     showMessage("#studentRegisterMessage", "يرجى تعبئة جميع الحقول.");
@@ -360,6 +372,11 @@ async function registerStudent(event) {
 
   if (password !== confirmPassword) {
     showMessage("#studentRegisterMessage", "كلمتا المرور غير متطابقتين.");
+    return;
+  }
+
+  if (!confirmed) {
+    showMessage("#studentRegisterMessage", "يرجى تأكيد أن بياناتك وبريدك الإلكتروني صحيحة قبل إنشاء الحساب.");
     return;
   }
 
@@ -389,8 +406,9 @@ async function registerStudent(event) {
     }
 
     $("#studentRegisterForm").reset();
+    $("#emailVerificationBox")?.classList.add("hidden");
     closeModal("studentAuthModal");
-    toast("تم إنشاء حسابك وإرسال رابط تحقق إلى بريدك...");
+    toast("تم إنشاء حسابك وإرسال رابط تحقق إلى بريدك الإلكتروني...");
     location.href = "dashboard.html";
   } catch (error) {
     console.error(error);
@@ -399,6 +417,24 @@ async function registerStudent(event) {
     else if (error.code === "auth/invalid-email") msg = "البريد الإلكتروني غير صحيح.";
     else if (error.code === "auth/weak-password") msg = "كلمة المرور ضعيفة.";
     showMessage("#studentRegisterMessage", msg);
+  }
+}
+
+async function handleForgotPassword() {
+  if (!requireFirebase()) return;
+  const email = ($("#studentLoginEmail")?.value || "").trim().toLowerCase();
+  if (!email || !isValidEmailFormat(email)) {
+    showMessage("#studentLoginMessage", "اكتب بريدك الإلكتروني في خانة البريد أولاً لإرسال رابط استعادة كلمة المرور.");
+    return;
+  }
+
+  try {
+    await sendPasswordResetEmail(auth, email);
+    showMessage("#studentLoginMessage", "تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني (تحقق من الوارد والرسائل غير المرغوب فيها).", true);
+    toast("تم إرسال رابط استعادة كلمة المرور إلى بريدك.");
+  } catch (error) {
+    console.error(error);
+    showMessage("#studentLoginMessage", "تعذر إرسال رابط الاستعادة. تأكد من صحة البريد الإلكتروني.");
   }
 }
 
@@ -589,6 +625,8 @@ document.querySelectorAll("[data-auth-tab]").forEach(button => {
   button.addEventListener("click", () => setAuthTab(button.dataset.authTab));
 });
 
+$("#verifyEmailActionBtn")?.addEventListener("click", handleVerifyEmailPreview);
+$("#forgotPasswordBtn")?.addEventListener("click", handleForgotPassword);
 $("#studentRegisterForm")?.addEventListener("submit", registerStudent);
 $("#studentLoginForm")?.addEventListener("submit", loginStudent);
 $("#consultationForm")?.addEventListener("submit", submitConsultation);
