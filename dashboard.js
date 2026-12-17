@@ -163,15 +163,20 @@ $("#logoutBtn")?.addEventListener("click", async () => {
 if (!firebaseReady) {
   location.href = "index.html";
 } else {
+ if (!firebaseReady) {
+  location.href = "index.html";
+} else {
+  let initialized = false;
   onAuthStateChanged(auth, async user => {
     if (!user) {
-      location.href = "index.html";
+      if (initialized) location.href = "index.html";
       return;
     }
     if (user.uid === ADMIN_UID) {
       location.href = "admin.html";
       return;
     }
+    initialized = true;
     currentUser = user;
     await Promise.all([loadProfile(user), loadConsultations(user.uid)]);
   });
