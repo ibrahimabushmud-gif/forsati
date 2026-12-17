@@ -3,15 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="لوحة تحكم الطالب في منصة فرصتي">
-  <meta name="theme-color" content="#102b4e">
+  <meta name="description" content="لوحة تحكم الطالب - منصة فرصتي">
+  <meta name="theme-color" content="#0e2442">
   <title>لوحة الطالب | فرصتي</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=10">
 
   <style>
     body {
@@ -31,31 +30,45 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
     }
 
     .dash-main {
-      padding: 32px 0 90px;
+      padding: 28px 0 90px;
       display: grid;
-      gap: 22px;
+      gap: 20px;
     }
 
     .dash-hero {
-      background: linear-gradient(120deg, #0d2948, #16487a);
+      background:
+        radial-gradient(circle at 85% 20%, rgba(239, 185, 60, 0.22), transparent 42%),
+        linear-gradient(125deg, #08172c, #0f294a 60%, #153c6b);
       color: #fff;
-      border-radius: 18px;
+      border-radius: 20px;
       padding: 26px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 18px;
       flex-wrap: wrap;
+      border: 1px solid rgba(239, 185, 60, 0.28);
+    }
+
+    .dash-badge {
+      display: inline-block;
+      background: rgba(239, 185, 60, 0.16);
+      color: #efb93c;
+      border: 1px solid rgba(239, 185, 60, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
     }
 
     .dash-hero h1 {
-      margin: 4px 0 6px;
-      font-size: 26px;
+      margin: 8px 0 4px;
+      font-size: clamp(22px, 3vw, 28px);
       font-weight: 900;
     }
 
@@ -67,7 +80,7 @@
 
     .dash-tabs {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
       background: #fff;
       padding: 10px;
@@ -86,14 +99,14 @@
     }
 
     .dash-tab-btn.active {
-      background: #eaf3fb;
-      color: #1767b2;
+      background: linear-gradient(135deg, #0e2442, #1767b2);
+      color: #fff;
     }
 
     .dash-card {
       background: #fff;
       border: 1px solid #e6edf4;
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 24px;
       display: grid;
       gap: 16px;
@@ -101,8 +114,9 @@
 
     .dash-card h2 {
       margin: 0;
-      font-size: 20px;
-      color: #102b4e;
+      font-size: 19px;
+      font-weight: 900;
+      color: #0e2442;
     }
 
     .dash-grid-2 {
@@ -124,16 +138,11 @@
     .dash-card textarea {
       width: 100%;
       border: 1px solid #dce5ee;
-      border-radius: 10px;
+      border-radius: 11px;
       padding: 10px 12px;
       font-size: 13px;
       background: #f8fbfe;
       outline: 0;
-    }
-
-    .dash-card input[readonly] {
-      background: #eef3f8;
-      color: #64748b;
     }
 
     .dash-list {
@@ -143,7 +152,7 @@
 
     .dash-item {
       border: 1px solid #e6edf4;
-      border-radius: 12px;
+      border-radius: 13px;
       padding: 14px 16px;
       background: #fafcff;
       display: flex;
@@ -155,27 +164,31 @@
 
     .dash-item strong {
       display: block;
-      color: #102b4e;
+      color: #0e2442;
       font-size: 14.5px;
     }
 
     .dash-item small {
+      display: block;
       color: #718096;
-      font-size: 12px;
+      font-size: 12.5px;
+      margin-top: 2px;
     }
 
     .status-pill {
-      background: #fff4dc;
+      background: #fff6e0;
       color: #b7791f;
+      border: 1px solid #f3d58d;
       padding: 5px 12px;
-      border-radius: 30px;
+      border-radius: 999px;
       font-size: 12px;
       font-weight: 800;
     }
 
     .status-pill.done {
-      background: #e6f7ee;
+      background: #e8f8ef;
       color: #16834a;
+      border-color: #a8e6c3;
     }
 
     .muted {
@@ -187,6 +200,11 @@
     @media (max-width: 760px) {
       .dash-grid-2 {
         grid-template-columns: 1fr;
+      }
+
+      .dash-card,
+      .dash-hero {
+        padding: 18px 16px;
       }
     }
   </style>
@@ -202,7 +220,7 @@
     </a>
 
     <div class="nav-actions">
-      <a class="btn btn-outline" href="index.html">العودة للرئيسية</a>
+      <a class="btn btn-outline" href="index.html">العودة للموقع</a>
       <button class="btn btn-outline" id="logoutBtn" type="button">تسجيل الخروج</button>
     </div>
   </div>
@@ -212,29 +230,27 @@
 
   <section class="dash-hero">
     <div>
-      <span class="section-kicker">حساب الطالب</span>
+      <span class="dash-badge">لوحة تحكم الطالب</span>
       <h1 id="studentGreeting">مرحباً بك في فرصتي</h1>
-      <p id="studentMeta">جارٍ التحقق من حالة الحساب...</p>
+      <p id="studentMeta">تابع ملفك الأكاديمي، استشاراتك، وملاحظات الإدارة من مكان واحد.</p>
     </div>
     <a class="btn btn-gold" href="index.html#scholarships">تصفح المنح المتاحة ←</a>
   </section>
 
   <div class="dash-tabs" role="tablist">
-    <button class="dash-tab-btn active" type="button" data-dash-tab="profile">ملفي الشخصي</button>
+    <button class="dash-tab-btn active" type="button" data-dash-tab="profile">ملفي الشخصي والأكاديمي</button>
     <button class="dash-tab-btn" type="button" data-dash-tab="consultations">استشاراتي</button>
     <button class="dash-tab-btn" type="button" data-dash-tab="notes">ملاحظات الإدارة</button>
   </div>
 
   <!-- تبويب الملف الشخصي -->
   <section class="dash-card" id="panel-profile">
-    <h2>البيانات الأساسية للتقديم</h2>
-    <p class="muted">احفظ بياناتك الأساسية لتكون جاهزة عند التقديم على المنح والاستشارات.</p>
-
+    <h2>البيانات الشخصية والأكاديمية</h2>
     <form id="profileForm" style="display:grid;gap:14px;">
       <div class="dash-grid-2">
         <label>
           الاسم الكامل
-          <input type="text" id="profileName" required>
+          <input type="text" id="profileName" required placeholder="اكتب اسمك الكامل">
         </label>
 
         <label>
@@ -244,50 +260,42 @@
 
         <label>
           رقم واتساب
-          <input type="tel" id="profileWhatsapp" placeholder="+970590000000">
+          <input type="tel" id="profileWhatsapp" placeholder="+970xxxxxxxxx">
         </label>
 
         <label>
-          الدولة
-          <input type="text" id="profileCountry" placeholder="مثال: فلسطين">
+          الدولة المفضلة للدراسة
+          <input type="text" id="profileCountry" placeholder="مثال: تركيا، ألمانيا، ماليزيا">
         </label>
 
         <label>
-          المرحلة الدراسية الحالية
+          المرحلة الدراسية المستهدفة
           <select id="profileEducation">
             <option value="">اختر المرحلة</option>
             <option>ثانوية عامة</option>
-            <option>دبلوم</option>
             <option>بكالوريوس</option>
             <option>ماجستير</option>
             <option>دكتوراه</option>
-            <option>خريج</option>
+            <option>دبلوم / تدريب</option>
           </select>
         </label>
 
         <label>
-          التخصص الدراسي
-          <input type="text" id="profileMajor" placeholder="مثال: تكنولوجيا الوسائط المتعددة">
+          التخصص الدراسي المطلوب
+          <input type="text" id="profileMajor" placeholder="مثال: تكنولوجيا المعلومات، الهندسة، الطب">
         </label>
       </div>
 
       <div>
         <button class="btn btn-primary" type="submit">حفظ البيانات</button>
       </div>
-      <div class="form-message" id="profileMessage"></div>
+      <div class="form-message" id="profileMessage" role="status"></div>
     </form>
   </section>
 
   <!-- تبويب الاستشارات -->
   <section class="dash-card hidden" id="panel-consultations">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-      <div>
-        <h2>طلباتي واستشاراتي</h2>
-        <p class="muted">تابع حالة الاستشارات التي أرسلتها وردود الإدارة عليها.</p>
-      </div>
-      <a class="btn btn-primary" href="index.html#consultations">طلب استشارة جديدة</a>
-    </div>
-
+    <h2>طلبات الاستشارات الخاصة بي</h2>
     <div id="consultationsList" class="dash-list">
       <p class="muted">جارٍ تحميل الاستشارات...</p>
     </div>
@@ -295,7 +303,7 @@
 
   <!-- تبويب ملاحظات الإدارة -->
   <section class="dash-card hidden" id="panel-notes">
-    <h2>ملاحظات وتفاصيل إضافية من الإدارة</h2>
+    <h2>ملاحظات وتوجيهات الإدارة</h2>
     <div id="adminNotesBox" class="dash-list">
       <p class="muted">لا توجد ملاحظات إضافية مسجلة على حسابك حالياً.</p>
     </div>
@@ -305,6 +313,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="dashboard.js?v=7"></script>
+<script type="module" src="dashboard.js?v=10"></script>
 </body>
 </html>
