@@ -167,26 +167,29 @@ async function loadStudentsAdmin() {
 
   try {
     const snap = await getDocs(collection(db, "users"));
-    studentsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    studentsCache = snap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .filter(u => u.id !== ADMIN_UID);
 
     if (!studentsCache.length) {
-      box.innerHTML = `<p class="muted">لا يوجد طلاب مسجلون بعد.</p>`;
+      box.innerHTML = `<p class="muted">لا يوجد طلاب مسجلون في قاعدة البيانات بعد. عند إنشاء حساب طالب جديد سيظهر هنا تلقائياً.</p>`;
       return;
     }
 
     box.innerHTML = studentsCache.map(u => `
       <div class="admin-item">
         <div>
-          <strong>${esc(u.name || "طالب")}</strong>
-          <small>${esc(u.email || "")} | واتساب: ${esc(u.whatsapp || "غير محدد")}</small>
+          <strong>${esc(u.name || "طالب بدون اسم")}</strong>
+          <small>${esc(u.email || "بدون بريد")} | واتساب: ${esc(u.whatsapp || "غير محدد")}</small>
           <small>${esc(u.country || "")} ${u.education ? "— " + esc(u.education) : ""} ${u.major ? "— " + esc(u.major) : ""}</small>
+          ${u.adminNotes ? `<small style="color:#1767b2;font-weight:700;">ملاحظة الإدارة: ${esc(u.adminNotes)}</small>` : ""}
         </div>
         <button class="btn btn-outline edit-student-btn" type="button" data-id="${esc(u.id)}">تعديل / إضافة تفاصيل</button>
       </div>
     `).join("");
   } catch (err) {
     console.error(err);
-    box.innerHTML = `<p class="muted">تعذر تحميل حسابات الطلاب.</p>`;
+    box.innerHTML = `<p class="muted">تعذر تحميل حسابات الطلاب. تأكد من نشر قواعد Firestore.</p>`;
   }
 }
 
@@ -323,13 +326,20 @@ $("#adminLogoutBtn")?.addEventListener("click", async () => {
 if (!firebaseReady) {
   location.href = "index.html";
 } else {
+  let loadedOnce = false;
   onAuthStateChanged(auth, async user => {
-    if (!user || user.uid !== ADMIN_UID) {
+    if (user === undefined) return;
+    if (!user) {
+      if (loadedOnce) location.href = "index.html";
+      return;
+    }
+    if (user.uid !== ADMIN_UID) {
       location.href = "index.html";
       return;
     }
+    loadedOnce = true;
     if ($("#adminStatusText")) {
-      $("#adminStatusText").textContent = `مرحباً بالمدير (${user.email || ""})`;
+      $("#adminStatusText").textContent = `مرحباً بالمدير (${user.email || ""}) — الجلسة محفوظة`;
     }
     await Promise.all([
       loadScholarshipsAdmin(),
