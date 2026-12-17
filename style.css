@@ -1302,3 +1302,102 @@ footer {
     height: 165px;
   }
 }
+/* واجهة حساب الطالب المطورة بتصميم فرصتي الفاخر */
+.student-modal-card {
+  width: min(490px, 100%);
+  padding: 0 0 24px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(233, 180, 76, 0.35);
+  box-shadow: 0 24px 65px rgba(8, 25, 48, 0.34);
+}
+
+.student-modal-banner {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(233, 180, 76, 0.22), transparent 45%),
+    linear-gradient(135deg, #0d2948, #174b7e);
+  color: #fff;
+  padding: 24px 22px 20px;
+  text-align: center;
+  position: relative;
+}
+
+.student-modal-banner .brand-mark {
+  margin: 0 auto 10px;
+  border: 2px solid rgba(233, 180, 76, 0.65);
+}
+
+.student-modal-banner h2 {
+  color: #fff;
+  margin: 0 0 4px;
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.student-modal-banner p {
+  color: #c9dced;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.student-modal-body {
+  padding: 18px 22px 0;
+}
+
+.student-auth-tabs {
+  background: #edf3f9;
+  padding: 5px;
+  border-radius: 13px;
+  gap: 6px;
+  margin: 0 0 18px;
+}
+
+.student-auth-tabs button {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.student-auth-tabs button.active {
+  background: linear-gradient(135deg, #102b4e, #1767b2);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(16, 43, 78, 0.22);
+}
+
+.student-auth-form label span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.student-auth-form input,
+.student-auth-form select {
+  min-height: 44px;
+  border-radius: 11px;
+  border: 1px solid #d7e2ec;
+  background: #f9fcff;
+  padding: 10px 13px;
+  font-size: 13px;
+}
+
+.student-auth-form input:focus,
+.student-auth-form select:focus {
+  border-color: var(--gold);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(233, 180, 76, 0.2);
+}
+
+@media (max-width: 650px) {
+  .student-modal-card {
+    border-radius: 18px;
+  }
+
+  .student-modal-banner {
+    padding: 20px 16px 16px;
+  }
+
+  .student-modal-body {
+    padding: 14px 16px 0;
+  }
+}
