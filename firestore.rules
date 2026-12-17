@@ -1,53 +1,25 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
-
-    function isAdmin() {
-      return signedIn() && request.auth.uid == "xYvjwdoysTUXRtncsPJb9XBQrnX2";
-    }
-
-    function isOwner(uid) {
-      return signedIn() && request.auth.uid == uid;
-    }
-
+    function signedIn() { return request.auth != null; }
+    // القراءة العامة متاحة لمحتوى الموقع، والكتابة للمدير المسجل فقط.
+    // قبل النشر: استبدل ADMIN_UID بمعرّف حساب المدير من Firebase Authentication.
+    function isAdmin() { return signedIn() && request.auth.uid == "xYvjwdoysTUXRtncsPJb9XBQrnX2"; }
     match /scholarships/{id} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
     }
-
     match /banners/{id} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
     }
-
     match /articles/{id} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
     }
-
     match /settings/{id} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
-    }
-
-    // حسابات الطلاب: الطالب يتحكم بملفه فقط، والإدارة لها تحكم كامل بكل الطلاب
-    match /users/{uid} {
-      allow read, create, update: if isOwner(uid) || isAdmin();
-      allow delete: if isAdmin();
-
-      match /{subcollection=**} {
-        allow read, write: if isOwner(uid) || isAdmin();
-      }
-    }
-
-    // طلبات الاستشارات
-    match /consultations/{id} {
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow read, update: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow delete: if isAdmin();
     }
   }
 }
