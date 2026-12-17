@@ -12,25 +12,16 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
-  getStorage,
-  ref,
-  uploadBytes,
-  getDownloadURL,
-  deleteObject
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
-
-import {
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const $ = s => document.querySelector(s);
 const ADMIN_UID = "xYvjwdoysTUXRtncsPJb9XBQrnX2";
-const MAX_PDF_SIZE_MB = 8;
+const MAX_PDF_SIZE_MB = 15;
 
 let currentUser = null;
 let isLoggingOut = false;
-const storage = firebaseReady ? getStorage(auth.app) : null;
 
 function toast(message) {
   const el = $("#toast");
@@ -147,13 +138,13 @@ async function loadStudentDocuments(user) {
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
     if (!items.length) {
-      box.innerHTML = `<p class="muted">لم تقم بإرفاق أي ملفات PDF بعد. ابدأ بإضافة شهاداتك ووثائقك ليتم حفظها بأمان.</p>`;
+      box.innerHTML = `<p class="muted">لم تقم بإضافة أي ملفات PDF بعد. أضف شهاداتك ووثائقك ليتم تسجيلها في حسابك.</p>`;
       return;
     }
 
     box.innerHTML = items.map(item => {
       const sizeText = item.fileSize ? ` (${formatFileSize(item.fileSize)})` : "";
-      const fileLink = item.fileUrl || item.externalUrl || "";
+      const fileLink = item.externalUrl || "";
       return `
         <div class="dash-item">
           <div style="flex:1;min-width:220px;">
@@ -162,8 +153,9 @@ async function loadStudentDocuments(user) {
             ${item.note ? `<small style="color:#172b42;margin-top:4px;">ملاحظة: ${esc(item.note)}</small>` : ""}
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            ${fileLink ? `<a class="btn btn-outline" href="${esc(fileLink)}" target="_blank" rel="noopener noreferrer">فتح الملف ↗</a>` : ""}
-            <button class="btn btn-outline del-doc-btn" type="button" data-id="${esc(item.id)}" data-storage-path="${esc(item.storagePath || "")}" style="color:#c0392b;border-color:#f5c2c0;">
+            <span class="status-pill done">مسجّل في حسابك</span>
+            ${fileLink ? `<a class="btn btn-outline" href="${esc(fileLink)}" target="_blank" rel="noopener noreferrer">فتح الرابط ↗</a>` : ""}
+            <button class="btn btn-outline del-doc-btn" type="button" data-id="${esc(item.id)}" style="color:#c0392b;border-color:#f5c2c0;">
               حذف
             </button>
           </div>
@@ -178,7 +170,7 @@ async function loadStudentDocuments(user) {
 
 async function addStudentDocument(event) {
   event.preventDefault();
-  if (!currentUser || !storage) return;
+  if (!currentUser) return;
 
   const category = ($("#docCategory")?.value || "").trim();
   const title = ($("#docTitle")?.value || "").trim();
@@ -201,7 +193,7 @@ async function addStudentDocument(event) {
   if (file) {
     const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
     if (!isPdf) {
-      showMessage("#docMessage", "يُسمح فقط برفع الملفات بصيغة PDF.");
+      showMessage("#docMessage", "يُسمح فقط باختيار الملفات بصيغة PDF.");
       return;
     }
     if (file.size > MAX_PDF_SIZE_MB * 1024 * 1024) {
@@ -212,45 +204,28 @@ async function addStudentDocument(event) {
 
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.textContent = "جارٍ الرفع والحفظ...";
+    submitBtn.textContent = "جارٍ الحفظ...";
   }
 
   try {
-    let fileUrl = "";
-    let storagePath = "";
-    let fileName = "";
-    let fileSize = 0;
-
-    if (file) {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      storagePath = `student_docs/${currentUser.uid}/${Date.now()}_${safeName}`;
-      const storageRef = ref(storage, storagePath);
-      await uploadBytes(storageRef, file, { contentType: "application/pdf" });
-      fileUrl = await getDownloadURL(storageRef);
-      fileName = file.name;
-      fileSize = file.size;
-    }
-
     await addDoc(collection(db, "users", currentUser.uid, "documents"), {
       uid: currentUser.uid,
       category,
       title,
-      fileName,
-      fileSize,
-      fileUrl,
-      storagePath,
+      fileName: file ? file.name : "",
+      fileSize: file ? file.size : 0,
       externalUrl,
       note,
       createdAt: serverTimestamp()
     });
 
     $("#studentDocForm")?.reset();
-    showMessage("#docMessage", "تم إرفاق وحفظ المستند في حسابك بنجاح.", true);
+    showMessage("#docMessage", "تم حفظ بيانات المستند في حسابك بنجاح.", true);
     toast("تم حفظ المستند في ملفي.");
     await loadStudentDocuments(currentUser);
   } catch (err) {
     console.error(err);
-    showMessage("#docMessage", "تعذر رفع أو حفظ المستند. تأكد من تفعيل Firebase Storage وقواعده.");
+    showMessage("#docMessage", "تعذر حفظ المستند. تحقق من اتصال الإنترنت أو قواعد Firestore.");
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -259,18 +234,10 @@ async function addStudentDocument(event) {
   }
 }
 
-async function deleteStudentDocument(docId, storagePath) {
+async function deleteStudentDocument(docId) {
   if (!currentUser || !docId) return;
 
   try {
-    if (storage && storagePath) {
-      try {
-        await deleteObject(ref(storage, storagePath));
-      } catch (storageErr) {
-        console.warn("Storage delete notice:", storageErr);
-      }
-    }
-
     await deleteDoc(doc(db, "users", currentUser.uid, "documents", docId));
     toast("تم حذف المستند.");
     await loadStudentDocuments(currentUser);
@@ -325,7 +292,7 @@ $("#studentDocForm")?.addEventListener("submit", addStudentDocument);
 $("#studentDocsList")?.addEventListener("click", async event => {
   const btn = event.target.closest(".del-doc-btn");
   if (!btn) return;
-  await deleteStudentDocument(btn.dataset.id, btn.dataset.storagePath);
+  await deleteStudentDocument(btn.dataset.id);
 });
 
 $("#logoutBtn")?.addEventListener("click", async () => {
