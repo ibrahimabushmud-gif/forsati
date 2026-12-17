@@ -720,75 +720,157 @@ button {
   color: var(--gold);
 }
 
-/* CONSULTATIONS */
+/* CONSULTATIONS & CONTACT LAYOUT */
 .consultations-section {
   background: var(--pale);
 }
 
-.consultation-box {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 32px;
+.consult-layout {
   display: grid;
-  grid-template-columns: 1.25fr 0.75fr;
+  grid-template-columns: 1fr 1.15fr;
   gap: 28px;
-  align-items: center;
+  align-items: start;
 }
 
-.consultation-icon {
-  font-size: 28px;
-  display: inline-block;
-  margin-bottom: 8px;
-}
-
-.consultation-content h3 {
-  margin: 0 0 8px;
-  font-size: 21px;
+.consult-info-col h2 {
+  font-size: clamp(24px, 3vw, 32px);
   color: var(--navy);
+  margin: 6px 0 10px;
+  line-height: 1.35;
+  font-weight: 900;
 }
 
-.consultation-content > p {
-  margin: 0 0 16px;
+.consult-lead {
   color: var(--muted);
   font-size: 14px;
-}
-
-.consultation-content ul {
-  list-style: none;
-  padding: 0;
   margin: 0 0 20px;
+}
+
+.consult-channel-cards {
   display: grid;
-  gap: 8px;
-}
-
-.consultation-content li {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #3a4f65;
-}
-
-.consultation-visual {
-  min-height: 230px;
-  border-radius: 16px;
-  background: linear-gradient(140deg, #102b4e, #195896);
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: 12px;
-  padding: 24px;
-  text-align: center;
 }
 
-.consultation-visual-icon {
-  font-size: 42px;
+.consult-channel-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-.consultation-visual span {
-  font-size: 16px;
+.consult-channel-card:hover {
+  transform: translateY(-2px);
+  border-color: #c8daec;
+  box-shadow: 0 10px 24px rgba(16, 43, 78, 0.08);
+}
+
+.consult-channel-card strong {
+  display: block;
+  color: var(--navy);
+  font-size: 14px;
   font-weight: 800;
+}
+
+.consult-channel-card small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ch-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+
+.ch-icon.wa { background: #25D366; }
+.ch-icon.ch { background: #128C7E; }
+.ch-icon.tg { background: #229ED9; }
+.ch-icon.ig { background: linear-gradient(45deg, #833AB4, #FD1D1D, #FCAF45); }
+
+.consult-form-card {
+  background: linear-gradient(155deg, #0d2948, #133b64);
+  color: #fff;
+  border-radius: 20px;
+  padding: 26px;
+  border: 1px solid rgba(233, 180, 76, 0.28);
+  box-shadow: 0 20px 45px rgba(8, 25, 48, 0.22);
+}
+
+.consult-form-card h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: #fff;
+}
+
+.consult-form-card > p {
+  margin: 0 0 18px;
+  color: #c3d3e3;
+  font-size: 13px;
+}
+
+.consult-dark-form {
+  display: grid;
+  gap: 13px;
+}
+
+.consult-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.consult-dark-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #dce8f3;
+}
+
+.consult-dark-form input,
+.consult-dark-form select,
+.consult-dark-form textarea {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 11px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 13px;
+  outline: 0;
+}
+
+.consult-dark-form input::placeholder,
+.consult-dark-form textarea::placeholder {
+  color: #9cb5cd;
+}
+
+.consult-dark-form select option {
+  background: #0d2948;
+  color: #fff;
+}
+
+.consult-dark-form input:focus,
+.consult-dark-form select:focus,
+.consult-dark-form textarea:focus {
+  border-color: var(--gold);
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.consult-submit-btn {
+  min-height: 46px;
+  font-size: 14px;
+  margin-top: 4px;
 }
 
 /* ARTICLES */
@@ -1274,7 +1356,8 @@ footer {
 
   .hero-inner,
   .consultation-box,
-  .founder-box {
+  .founder-box,
+  .consult-layout {
     grid-template-columns: 1fr;
   }
 
@@ -1343,9 +1426,15 @@ footer {
     padding: 14px 16px 0;
   }
 
-  .whatsapp-input-row {
-    grid-template-columns: 120px 1fr;
-    gap: 6px;
+  .whatsapp-input-row,
+  .consult-two-col {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .consult-form-card {
+    padding: 20px 16px;
+    border-radius: 16px;
   }
 
   .founder-box {
