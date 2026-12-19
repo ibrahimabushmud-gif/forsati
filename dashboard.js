@@ -38,6 +38,7 @@ let currentUser = null;
 let isLoggingOut = false;
 let latestProfileData = {};
 let latestDocs = [];
+let pendingReplaceDocId = null;
 
 function toast(message) {
   const el = $("#toast");
@@ -50,11 +51,7 @@ function toast(message) {
 
 function esc(value = "") {
   return String(value).replace(/[&<>"']/g, ch => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[ch]);
 }
 
@@ -83,21 +80,20 @@ function formatFileSize(bytes = 0) {
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ""));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
   });
 }
 
-/* ---------- IndexedDB لتخزين PDF والصورة الشخصية محلياً ---------- */
+/* ---------- IndexedDB ---------- */
 function openVault() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => {
-      const dbVault = req.result;
-      if (!dbVault.objectStoreNames.contains(STORE_NAME)) {
-        dbVault.createObjectStore(STORE_NAME, { keyPath: "key" });
+      if (!req.result.objectStoreNames.contains(STORE_NAME)) {
+        req.result.createObjectStore(STORE_NAME, { keyPath: "key" });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -110,15 +106,9 @@ async function putVaultItem(key, payload) {
     const vault = await openVault();
     const tx = vault.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).put({ key, ...payload });
-    await new Promise((res, rej) => {
-      tx.oncomplete = res;
-      tx.onerror = () => rej(tx.error);
-    });
+    await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
     return true;
-  } catch (err) {
-    console.warn("Vault write warning:", err);
-    return false;
-  }
+  } catch (_) { return false; }
 }
 
 async function getVaultItem(key) {
@@ -126,13 +116,8 @@ async function getVaultItem(key) {
     const vault = await openVault();
     const tx = vault.transaction(STORE_NAME, "readonly");
     const req = tx.objectStore(STORE_NAME).get(key);
-    return await new Promise((res, rej) => {
-      req.onsuccess = () => res(req.result || null);
-      req.onerror = () => rej(req.error);
-    });
-  } catch (err) {
-    return null;
-  }
+    return await new Promise((res, rej) => { req.onsuccess = () => res(req.result || null); req.onerror = () => rej(req.error); });
+  } catch (_) { return null; }
 }
 
 async function deleteVaultItem(key) {
@@ -140,37 +125,21 @@ async function deleteVaultItem(key) {
     const vault = await openVault();
     const tx = vault.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).delete(key);
-  } catch (err) {
-    console.warn("Vault delete warning:", err);
-  }
+  } catch (_) {}
 }
 
+/* ---------- الصورة الشخصية ---------- */
 async function loadAvatar(user, nameText) {
   const img = $("#studentAvatarImg");
   const fallback = $("#studentAvatarFallback");
   if (fallback) {
-    const initial = (nameText || user.email || "ف").trim().charAt(0).toUpperCase();
-    fallback.textContent = initial || "ف";
+    fallback.textContent = ((nameText || user.email || "ف").trim().charAt(0) || "ف").toUpperCase();
   }
-
-  const record = await getVaultItem(`avatar_${user.uid}`);
-  let dataUrl = record?.dataUrl || "";
-
-  if (!dataUrl && record?.buffer) {
-    const blob = new Blob([record.buffer], { type: record.mimeType || "image/jpeg" });
-    dataUrl = await new Promise(resolve => {
-      const r = new FileReader();
-      r.onload = () => resolve(String(r.result || ""));
-      r.readAsDataURL(blob);
-    });
-  }
-
+  const rec = await getVaultItem(`avatar_${user.uid}`);
+  let dataUrl = rec?.dataUrl || "";
   if (!dataUrl) {
-    try {
-      dataUrl = localStorage.getItem(`forasti_avatar_${user.uid}`) || "";
-    } catch (_) {}
+    try { dataUrl = localStorage.getItem(`forasti_avatar_${user.uid}`) || ""; } catch (_) {}
   }
-
   if (dataUrl && img) {
     img.src = dataUrl;
     img.classList.remove("hidden");
@@ -185,199 +154,138 @@ async function handleAvatarChange(event) {
   if (!currentUser) return;
   const file = event.target.files?.[0];
   if (!file) return;
+  if (!file.type.startsWith("image/")) return toast("يرجى اختيار صورة صالحة.");
+  if (file.size > MAX_AVATAR_SIZE_MB * 1024 * 1024) return toast("حجم الصورة يجب أن يكون أقل من 3 MB.");
 
-  if (!file.type.startsWith("image/")) {
-    toast("يرجى اختيار صورة (JPG أو PNG أو WebP).");
-    return;
-  }
-  if (file.size > MAX_AVATAR_SIZE_MB * 1024 * 1024) {
-    toast(`حجم الصورة يجب ألا يتجاوز ${MAX_AVATAR_SIZE_MB} ميجابايت.`);
-    return;
-  }
-
-  try {
-    const dataUrl = await readFileAsDataUrl(file);
-    await putVaultItem(`avatar_${currentUser.uid}`, {
-      mimeType: file.type,
-      dataUrl
-    });
-    try {
-      localStorage.setItem(`forasti_avatar_${currentUser.uid}`, dataUrl);
-    } catch (_) {}
-
-    await loadAvatar(currentUser, latestProfileData.name || currentUser.email);
-    toast("تم تحديث صورتك الشخصية.");
-  } catch (err) {
-    console.error(err);
-    toast("تعذر حفظ الصورة الشخصية.");
-  } finally {
-    event.target.value = "";
-  }
+  const dataUrl = await readFileAsDataUrl(file);
+  await putVaultItem(`avatar_${currentUser.uid}`, { mimeType: file.type, dataUrl });
+  try { localStorage.setItem(`forasti_avatar_${currentUser.uid}`, dataUrl); } catch (_) {}
+  await loadAvatar(currentUser, latestProfileData.name || currentUser.email);
+  toast("تم تحديث الصورة الشخصية.");
+  event.target.value = "";
 }
 
-async function downloadLocalPdf(docId, fallbackTitle = "document.pdf") {
+/* ---------- معاينة / تحميل / استبدال / إعادة تسمية / حذف ---------- */
+async function previewPdf(docId, externalUrl = "") {
   if (!currentUser) return;
-  const record = await getVaultItem(`${currentUser.uid}_${docId}`);
-  if (!record?.buffer) {
-    toast("النسخة المحلية غير متوفرة على هذا المتصفح؛ استخدم (فتح الرابط السحابي) إن وُجد.");
+  const rec = await getVaultItem(`${currentUser.uid}_${docId}`);
+  if (rec?.buffer) {
+    const blob = new Blob([rec.buffer], { type: rec.mimeType || "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener");
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
     return;
   }
-  const blob = new Blob([record.buffer], { type: record.mimeType || "application/pdf" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = record.fileName || `${fallbackTitle}.pdf`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-  toast("جارٍ تنزيل ملف PDF...");
+  if (externalUrl) return window.open(externalUrl, "_blank", "noopener");
+  toast("لا تتوفر نسخة محلية أو رابط لهذا الملف.");
 }
 
-async function previewLocalPdf(docId) {
+async function downloadPdf(docId, fallbackTitle = "document.pdf", externalUrl = "") {
   if (!currentUser) return;
-  const record = await getVaultItem(`${currentUser.uid}_${docId}`);
-  if (!record?.buffer) {
-    toast("لا تتوفر معاينة محلية لهذا الملف على هذا الجهاز.");
+  const rec = await getVaultItem(`${currentUser.uid}_${docId}`);
+  if (rec?.buffer) {
+    const blob = new Blob([rec.buffer], { type: rec.mimeType || "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = rec.fileName || `${fallbackTitle}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast("جارٍ تنزيل الملف...");
     return;
   }
-  const blob = new Blob([record.buffer], { type: record.mimeType || "application/pdf" });
-  const url = URL.createObjectURL(blob);
-  window.open(url, "_blank", "noopener");
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  if (externalUrl) return window.open(externalUrl, "_blank", "noopener");
+  toast("النسخة المحلية غير متوفرة على هذا الجهاز.");
 }
 
-/* ---------- جاهزية الملف الدراسي ---------- */
+async function replacePdfFile(event) {
+  const file = event.target.files?.[0];
+  const docId = pendingReplaceDocId;
+  pendingReplaceDocId = null;
+  event.target.value = "";
+  if (!currentUser || !docId || !file) return;
+
+  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  if (!isPdf) return toast("يُسمح فقط بملفات PDF.");
+  if (file.size > MAX_PDF_SIZE_MB * 1024 * 1024) return toast("حجم الملف كبير جداً.");
+
+  const buffer = await file.arrayBuffer();
+  await putVaultItem(`${currentUser.uid}_${docId}`, { fileName: file.name, mimeType: "application/pdf", buffer });
+  await updateDoc(doc(db, "users", currentUser.uid, "documents", docId), { fileName: file.name, fileSize: file.size });
+  toast("تم استبدال الملف.");
+  await loadStudentDocuments(currentUser);
+}
+
+/* ---------- الجاهزية والملف الشخصي ---------- */
 function updateReadinessUI(profileData = {}, docs = []) {
-  const profileFields = [
-    profileData.name,
-    profileData.whatsapp,
-    profileData.country,
-    profileData.education,
-    profileData.major
-  ];
+  const profileFields = [profileData.name, profileData.whatsapp, profileData.country, profileData.education, profileData.major];
   const filledProfile = profileFields.filter(v => String(v || "").trim().length > 0).length;
-
   const presentCategories = new Set(docs.map(d => d.category));
-  const coreDoneCount = CORE_CATEGORIES.filter(cat => presentCategories.has(cat)).length;
+  const coreDone = CORE_CATEGORIES.filter(cat => presentCategories.has(cat)).length;
 
-  document.querySelectorAll("#coreDocsStepper .step-pill").forEach(pill => {
-    pill.classList.toggle("done", presentCategories.has(pill.dataset.step));
+  document.querySelectorAll("#coreDocsStepper .journey-step").forEach(el => {
+    el.classList.toggle("done", presentCategories.has(el.dataset.step));
   });
+  if ($("#coreDocsCounter")) $("#coreDocsCounter").textContent = `${coreDone}/${CORE_CATEGORIES.length}`;
 
-  if ($("#coreDocsCounter")) {
-    $("#coreDocsCounter").textContent = `${coreDoneCount} / ${CORE_CATEGORIES.length} مستندات أساسية`;
-  }
+  const extraCount = docs.filter(d => !CORE_CATEGORIES.includes(d.category)).length;
+  if ($("#strengthCounter")) $("#strengthCounter").textContent = `${extraCount} مرفوع`;
 
-  const pct = Math.round(((filledProfile + coreDoneCount) / (profileFields.length + CORE_CATEGORIES.length)) * 100);
+  const pct = Math.round(((filledProfile + coreDone) / (profileFields.length + CORE_CATEGORIES.length)) * 100);
   if ($("#completionPercent")) $("#completionPercent").textContent = `${pct}%`;
   if ($("#completionBarFill")) $("#completionBarFill").style.width = `${pct}%`;
-  if ($("#completionLabel")) {
-    $("#completionLabel").textContent = pct === 100
-      ? "ممتاز! ملفك الدراسي مكتمل وجاهز للتقديم"
-      : "جاهزية الملف الدراسي للتقديم";
-  }
+  if ($("#completionLabel")) $("#completionLabel").textContent = pct === 100 ? "ممتاز! ملفك مكتمل للتقديم" : "جاهزية الملف الدراسي";
 }
 
-/* ---------- الملف الشخصي ---------- */
 async function loadStudentProfile(user) {
-  try {
-    const snap = await getDoc(doc(db, "users", user.uid));
-    const data = snap.exists() ? snap.data() : {};
-    latestProfileData = data;
+  const snap = await getDoc(doc(db, "users", user.uid));
+  const data = snap.exists() ? snap.data() : {};
+  latestProfileData = data;
 
-    if ($("#studentCodeBadge")) {
-      $("#studentCodeBadge").textContent = `معرّف الطالب #FORASTI-${user.uid.slice(0, 6).toUpperCase()}`;
-    }
+  if ($("#studentCodeBadge")) $("#studentCodeBadge").textContent = `معرّف الطالب #FORASTI-${user.uid.slice(0, 6).toUpperCase()}`;
+  const name = data.name || user.displayName || user.email?.split("@")[0] || "طالب فرصتي";
+  if ($("#studentGreeting")) $("#studentGreeting").textContent = `مرحباً بك، ${name}`;
+  if ($("#studentMeta")) $("#studentMeta").textContent = `${data.country || "غزة"} • ${user.email || ""}`;
+  await loadAvatar(user, name);
 
-    const displayName = data.name || user.displayName || user.email?.split("@")[0] || "طالب فرصتي";
-    if ($("#studentGreeting")) $("#studentGreeting").textContent = `مرحباً بك، ${displayName}`;
-    if ($("#studentMeta")) $("#studentMeta").textContent = user.email || "";
+  if ($("#profileName")) $("#profileName").value = data.name || "";
+  if ($("#profileEmail")) $("#profileEmail").value = user.email || "";
+  if ($("#profileWhatsapp")) $("#profileWhatsapp").value = data.whatsapp || "";
+  if ($("#profileCountry")) $("#profileCountry").value = data.country || "";
+  if ($("#profileEducation")) $("#profileEducation").value = data.education || "";
+  if ($("#profileMajor")) $("#profileMajor").value = data.major || "";
 
-    await loadAvatar(user, displayName);
-
-    if ($("#profileName")) $("#profileName").value = data.name || user.displayName || "";
-    if ($("#profileEmail")) $("#profileEmail").value = user.email || "";
-    if ($("#profileWhatsapp")) $("#profileWhatsapp").value = data.whatsapp || "";
-    if ($("#profileCountry")) $("#profileCountry").value = data.country || "";
-    if ($("#profileEducation")) $("#profileEducation").value = data.education || "";
-    if ($("#profileMajor")) $("#profileMajor").value = data.major || "";
-
-    const notesBox = $("#adminNotesBox");
-    if (notesBox) {
-      if (data.adminNotes && String(data.adminNotes).trim()) {
-        notesBox.innerHTML = `
-          <div class="dash-item">
-            <div>
-              <strong>ملاحظة من إدارة المنصة</strong>
-              <small style="color:#071629;margin-top:6px;">${esc(data.adminNotes)}</small>
-            </div>
-          </div>
-        `;
-      } else {
-        notesBox.innerHTML = `<p class="muted">لا توجد ملاحظات إضافية مسجلة على حسابك حالياً.</p>`;
-      }
-    }
-
-    updateReadinessUI(latestProfileData, latestDocs);
-  } catch (err) {
-    console.error(err);
+  if ($("#adminNotesBox")) {
+    $("#adminNotesBox").innerHTML = data.adminNotes
+      ? `<div class="doc-row"><div><strong>ملاحظة الإدارة</strong><small>${esc(data.adminNotes)}</small></div></div>`
+      : `<p class="muted">لا توجد ملاحظات إضافية حالياً.</p>`;
   }
+  updateReadinessUI(latestProfileData, latestDocs);
 }
 
-async function saveStudentProfile(event) {
-  event.preventDefault();
-  if (!currentUser) return;
-
-  try {
-    const payload = {
-      uid: currentUser.uid,
-      name: $("#profileName").value.trim(),
-      email: currentUser.email || "",
-      whatsapp: $("#profileWhatsapp").value.trim(),
-      country: $("#profileCountry").value.trim(),
-      education: $("#profileEducation").value,
-      major: $("#profileMajor").value.trim()
-    };
-    await setDoc(doc(db, "users", currentUser.uid), payload, { merge: true });
-    latestProfileData = { ...latestProfileData, ...payload };
-
-    if ($("#studentGreeting")) {
-      $("#studentGreeting").textContent = `مرحباً بك، ${payload.name || "طالب فرصتي"}`;
-    }
-    await loadAvatar(currentUser, payload.name || currentUser.email);
-    updateReadinessUI(latestProfileData, latestDocs);
-    showMessage("#profileMessage", "تم حفظ التغييرات بنجاح.", true);
-    toast("تم حفظ التغييرات.");
-  } catch (err) {
-    console.error(err);
-    showMessage("#profileMessage", "تعذر حفظ البيانات.");
-  }
-}
-
-/* ---------- المستندات PDF وقائمة الثلاث نقاط ---------- */
-function renderDocCard(item, hasLocalPdf) {
+/* ---------- المستندات ---------- */
+function renderDocRow(item, hasLocalPdf, labelOverride = "") {
   const sizeText = item.fileSize ? ` (${formatFileSize(item.fileSize)})` : "";
   const link = item.externalUrl || "";
-  const isCore = CORE_CATEGORIES.includes(item.category);
-
   return `
-    <div class="dash-item">
-      <div style="flex:1;min-width:220px;">
-        <strong>📄 ${esc(item.title || "مستند PDF")}</strong>
-        <small>${esc(item.category || "مستند")} ${item.fileName ? `| ${esc(item.fileName)}${esc(sizeText)}` : ""}</small>
-        ${item.note ? `<small style="color:#071629;margin-top:4px;">ملاحظة: ${esc(item.note)}</small>` : ""}
+    <div class="doc-row">
+      <div style="flex:1;min-width:170px;">
+        <strong>${esc(labelOverride || item.title || item.category)}</strong>
+        <small>${esc(item.category)} ${item.fileName ? `• ${esc(item.fileName)}${esc(sizeText)}` : ""}</small>
+        ${item.note ? `<small style="color:#071629;">${esc(item.note)}</small>` : ""}
       </div>
-
-      <div class="doc-actions-row">
-        <span class="status-pill ${isCore || link || hasLocalPdf ? "done" : ""}">${isCore ? "أساسي" : "محفوظ"}</span>
-        <button class="menu-dots-btn" type="button" aria-label="خيارات المستند" data-menu-toggle="${esc(item.id)}">⋮</button>
-        <div class="doc-menu-popover" id="doc-menu-${esc(item.id)}">
-          ${hasLocalPdf ? `<button class="doc-menu-item preview-doc-btn" type="button" data-id="${esc(item.id)}">👁️ معاينة PDF</button>` : ""}
-          ${hasLocalPdf ? `<button class="doc-menu-item download-doc-btn" type="button" data-id="${esc(item.id)}" data-title="${esc(item.title || "document")}">⬇️ تنزيل PDF</button>` : ""}
-          ${link ? `<a class="doc-menu-item" href="${esc(link)}" target="_blank" rel="noopener noreferrer">🔗 فتح الرابط السحابي</a>` : ""}
-          <button class="doc-menu-item rename-doc-btn" type="button" data-id="${esc(item.id)}" data-title="${esc(item.title || "")}">✏️ إعادة تسمية</button>
-          <button class="doc-menu-item danger del-doc-btn" type="button" data-id="${esc(item.id)}">🗑️ حذف</button>
+      <div class="doc-controls">
+        <button class="icon-btn preview-doc-btn" type="button" title="معاينة" data-id="${esc(item.id)}" data-url="${esc(link)}">👁</button>
+        <span class="status-pill ${hasLocalPdf || link ? "done" : ""}">${hasLocalPdf || link ? "مرفوع" : "بانتظار الرفع"}</span>
+        <button class="icon-btn" type="button" title="خيارات" data-menu-toggle="${esc(item.id)}">⋮</button>
+        <div class="doc-popover" id="doc-menu-${esc(item.id)}">
+          <button class="doc-pop-item download-doc-btn" type="button" data-id="${esc(item.id)}" data-title="${esc(item.title || "document")}" data-url="${esc(link)}">⬇ تحميل</button>
+          <button class="doc-pop-item replace-doc-btn" type="button" data-id="${esc(item.id)}">↻ استبدال الملف</button>
+          <button class="doc-pop-item rename-doc-btn" type="button" data-id="${esc(item.id)}" data-title="${esc(item.title || "")}">✏ إعادة تسمية</button>
+          ${link ? `<a class="doc-pop-item" href="${esc(link)}" target="_blank" rel="noopener noreferrer">🔗 فتح الرابط</a>` : ""}
+          <button class="doc-pop-item danger del-doc-btn" type="button" data-id="${esc(item.id)}">🗑 حذف</button>
         </div>
       </div>
     </div>
@@ -385,284 +293,196 @@ function renderDocCard(item, hasLocalPdf) {
 }
 
 async function loadStudentDocuments(user) {
-  const coreBox = $("#coreDocsList");
-  const extraBox = $("#extraDocsList");
-  if (!coreBox || !extraBox) return;
+  const snap = await getDocs(collection(db, "users", user.uid, "documents"));
+  const items = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  latestDocs = items;
+  updateReadinessUI(latestProfileData, latestDocs);
 
-  try {
-    const snap = await getDocs(collection(db, "users", user.uid, "documents"));
-    const items = snap.docs
-      .map(d => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  const checks = await Promise.all(items.map(it => getVaultItem(`${user.uid}_${it.id}`)));
+  const localMap = new Map(items.map((it, i) => [it.id, Boolean(checks[i]?.buffer)]));
 
-    latestDocs = items;
-    updateReadinessUI(latestProfileData, latestDocs);
+  const coreLabels = [
+    { cat: "جواز السفر أو الهوية", label: "جواز السفر / الهوية" },
+    { cat: "شهادة الميلاد", label: "شهادة الميلاد" },
+    { cat: "الشهادات وكشوف العلامات", label: "الشهادة الثانوية / الدرجات" },
+    { cat: "خطاب الدافع والسيرة الذاتية", label: "السيرة الذاتية (CV)" },
+    { cat: "شهادة عدم محكومية", label: "شهادة عدم محكومية" }
+  ];
 
-    const checks = await Promise.all(items.map(it => getVaultItem(`${user.uid}_${it.id}`)));
-    const coreItems = [];
-    const extraItems = [];
+  $("#coreDocsList").innerHTML = coreLabels.map(({ cat, label }) => {
+    const found = items.find(d => d.category === cat);
+    if (found) return renderDocRow(found, localMap.get(found.id), found.title || label);
+    return `
+      <div class="doc-row">
+        <div><strong>${label}</strong><small>غير مرفوع بعد</small></div>
+        <div class="doc-controls">
+          <span class="status-pill">مطلوب</span>
+          <button class="btn btn-outline quick-core-upload" type="button" data-cat="${esc(cat)}" data-title="${esc(label)}">+ رفع</button>
+        </div>
+      </div>
+    `;
+  }).join("");
 
-    items.forEach((item, idx) => {
-      const cardHtml = renderDocCard(item, Boolean(checks[idx]?.buffer));
-      if (CORE_CATEGORIES.includes(item.category)) coreItems.push(cardHtml);
-      else extraItems.push(cardHtml);
-    });
-
-    coreBox.innerHTML = coreItems.length
-      ? coreItems.join("")
-      : `<p class="muted">لم تقم بإضافة مستندات أساسية بعد.</p>`;
-
-    extraBox.innerHTML = extraItems.length
-      ? extraItems.join("")
-      : `<p class="muted">لا توجد مستندات إضافية بعد.</p>`;
-  } catch (err) {
-    console.error(err);
-    coreBox.innerHTML = `<p class="muted">تعذر تحميل المستندات.</p>`;
-  }
+  const extras = items.filter(d => !CORE_CATEGORIES.includes(d.category));
+  $("#extraDocsList").innerHTML = extras.length
+    ? extras.map(d => renderDocRow(d, localMap.get(d.id))).join("")
+    : `<p class="muted">لا توجد مستندات إضافية بعد.</p>`;
 }
 
-async function addStudentDocument(event) {
-  event.preventDefault();
+async function saveDocRecord({ category, title, file, externalUrl = "", note = "" }) {
   if (!currentUser) return;
-
-  const category = ($("#docCategory")?.value || "").trim();
-  const title = ($("#docTitle")?.value || "").trim();
-  const file = $("#docPdfFile")?.files?.[0] || null;
-  const externalUrl = ($("#docExternalUrl")?.value || "").trim();
-  const note = ($("#docNote")?.value || "").trim();
-  const submitBtn = $("#saveDocBtn");
-
-  if (!category || !title) {
-    showMessage("#docMessage", "يرجى اختيار نوع المستند وكتابة عنوان واضح.");
-    return;
-  }
-  if (!file && !externalUrl) {
-    showMessage("#docMessage", "يرجى اختيار ملف PDF أو إرفاق رابط سحابي (مثل Google Drive).");
-    return;
-  }
+  if (!file && !externalUrl) return showMessage("#docMessage", "اختر ملف PDF أو ضع رابط Google Drive.");
   if (file) {
     const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-    if (!isPdf) {
-      showMessage("#docMessage", "يُسمح فقط باختيار الملفات بصيغة PDF.");
-      return;
-    }
-    if (file.size > MAX_PDF_SIZE_MB * 1024 * 1024) {
-      showMessage("#docMessage", `حجم ملف PDF يجب ألا يتجاوز ${MAX_PDF_SIZE_MB} ميجابايت.`);
-      return;
-    }
+    if (!isPdf) return showMessage("#docMessage", "يُسمح فقط بملفات PDF.");
+    if (file.size > MAX_PDF_SIZE_MB * 1024 * 1024) return showMessage("#docMessage", "حجم الملف يتجاوز 15 MB.");
   }
 
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.textContent = "جارٍ الحفظ...";
+  const refDoc = await addDoc(collection(db, "users", currentUser.uid, "documents"), {
+    uid: currentUser.uid, category, title,
+    fileName: file ? file.name : "", fileSize: file ? file.size : 0,
+    externalUrl, note, createdAt: serverTimestamp()
+  });
+  if (file) {
+    const buffer = await file.arrayBuffer();
+    await putVaultItem(`${currentUser.uid}_${refDoc.id}`, { fileName: file.name, mimeType: "application/pdf", buffer });
   }
-
-  try {
-    const docRef = await addDoc(collection(db, "users", currentUser.uid, "documents"), {
-      uid: currentUser.uid,
-      category,
-      title,
-      fileName: file ? file.name : "",
-      fileSize: file ? file.size : 0,
-      externalUrl,
-      note,
-      createdAt: serverTimestamp()
-    });
-
-    if (file) {
-      const buffer = await file.arrayBuffer();
-      await putVaultItem(`${currentUser.uid}_${docRef.id}`, {
-        fileName: file.name,
-        mimeType: "application/pdf",
-        buffer
-      });
-    }
-
-    $("#studentDocForm")?.reset();
-    showMessage("#docMessage", "تم حفظ المستند بنجاح.", true);
-    toast("تم حفظ المستند في ملفك.");
-    await loadStudentDocuments(currentUser);
-  } catch (err) {
-    console.error(err);
-    showMessage("#docMessage", "تعذر حفظ المستند.");
-  } finally {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = "+ حفظ المستند في ملفي";
-    }
-  }
-}
-
-async function renameStudentDocument(docId, currentTitle) {
-  if (!currentUser || !docId) return;
-  const nextTitle = prompt("اكتب الاسم الجديد للمستند:", currentTitle || "");
-  if (!nextTitle || !nextTitle.trim()) return;
-  try {
-    await updateDoc(doc(db, "users", currentUser.uid, "documents", docId), {
-      title: nextTitle.trim()
-    });
-    toast("تم تحديث اسم المستند.");
-    await loadStudentDocuments(currentUser);
-  } catch (err) {
-    console.error(err);
-    toast("تعذر إعادة التسمية.");
-  }
-}
-
-async function deleteStudentDocument(docId) {
-  if (!currentUser || !docId) return;
-  try {
-    await deleteVaultItem(`${currentUser.uid}_${docId}`);
-    await deleteDoc(doc(db, "users", currentUser.uid, "documents", docId));
-    toast("تم حذف المستند.");
-    await loadStudentDocuments(currentUser);
-  } catch (err) {
-    console.error(err);
-    toast("تعذر حذف المستند.");
-  }
+  showMessage("#docMessage", "تم حفظ المستند بنجاح.", true);
+  toast("تم حفظ المستند.");
+  await loadStudentDocuments(currentUser);
 }
 
 /* ---------- الاستشارات ---------- */
 async function loadStudentConsultations(user) {
-  const box = $("#consultationsList");
-  if (!box) return;
-
-  try {
-    const qMine = query(collection(db, "consultations"), where("uid", "==", user.uid));
-    const snap = await getDocs(qMine);
-    const mine = snap.docs
-      .map(d => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-
-    if (!mine.length) {
-      box.innerHTML = `<p class="muted">لم تقم بإرسال طلبات استشارة بعد.</p>`;
-      return;
-    }
-
-    box.innerHTML = mine.map(c => {
-      const done = c.status === "مكتمل" || c.status === "تم التواصل";
-      return `
-        <div class="dash-item">
-          <div style="flex:1;min-width:220px;">
-            <strong>${esc(c.type || "استشارة")} — ${esc(c.major || "")}</strong>
-            <small>المرحلة: ${esc(c.education || "غير محدد")} ${c.preferredTime ? `| الموعد: ${esc(c.preferredTime)}` : ""}</small>
-            <small style="color:#071629;margin-top:4px;">${esc(c.details || "")}</small>
-            ${c.adminReply ? `<small style="color:#1767b2;font-weight:700;margin-top:6px;">رد الإدارة: ${esc(c.adminReply)}</small>` : ""}
-          </div>
-          <span class="status-pill ${done ? "done" : ""}">${esc(c.status || "قيد المراجعة")}</span>
-        </div>
-      `;
-    }).join("");
-  } catch (err) {
-    console.error(err);
-    box.innerHTML = `<p class="muted">تعذر تحميل طلبات الاستشارة.</p>`;
-  }
+  const qMine = query(collection(db, "consultations"), where("uid", "==", user.uid));
+  const snap = await getDocs(qMine);
+  const mine = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  $("#consultationsList").innerHTML = mine.length
+    ? mine.map(c => `<div class="doc-row"><div><strong>${esc(c.type || "استشارة")}</strong><small>${esc(c.details || "")}</small>${c.adminReply ? `<small style="color:#1767b2;font-weight:700;">رد الإدارة: ${esc(c.adminReply)}</small>` : ""}</div><span class="status-pill ${c.status === "مكتمل" ? "done" : ""}">${esc(c.status || "قيد المراجعة")}</span></div>`).join("")
+    : `<p class="muted">لا توجد طلبات استشارة بعد.</p>`;
 }
 
-function closeAllDocMenus() {
-  document.querySelectorAll(".doc-menu-popover.open").forEach(el => el.classList.remove("open"));
-}
-
-document.addEventListener("click", event => {
-  if (!event.target.closest(".doc-actions-row")) {
-    closeAllDocMenus();
-  }
-});
-
-document.querySelectorAll("[data-dash-tab]").forEach(btn => {
-  btn.addEventListener("click", () => switchDashTab(btn.dataset.dashTab));
-});
-
+function closeAllMenus() { document.querySelectorAll(".doc-popover.open").forEach(m => m.classList.remove("open")); }
+document.addEventListener("click", e => { if (!e.target.closest(".doc-controls")) closeAllMenus(); });
+document.querySelectorAll("[data-dash-tab]").forEach(b => b.addEventListener("click", () => switchDashTab(b.dataset.dashTab)));
 $("#avatarUploadBtn")?.addEventListener("click", () => $("#avatarFileInput")?.click());
 $("#avatarFileInput")?.addEventListener("change", handleAvatarChange);
-$("#profileForm")?.addEventListener("submit", saveStudentProfile);
-$("#studentDocForm")?.addEventListener("submit", addStudentDocument);
+$("#replaceDocFileInput")?.addEventListener("change", replacePdfFile);
 
-const handleDocListClick = async event => {
-  const toggleBtn = event.target.closest("[data-menu-toggle]");
-  if (toggleBtn) {
-    const targetMenu = $(`#doc-menu-${toggleBtn.dataset.menuToggle}`);
-    const alreadyOpen = targetMenu?.classList.contains("open");
-    closeAllDocMenus();
-    if (targetMenu && !alreadyOpen) targetMenu.classList.add("open");
+$("#quickOtherDocForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  await saveDocRecord({
+    category: "مستند آخر",
+    title: $("#quickDocTitle").value.trim(),
+    file: $("#quickDocFile").files?.[0] || null,
+    externalUrl: $("#quickDocUrl").value.trim(),
+    note: $("#quickDocNote").value.trim()
+  });
+  e.target.reset();
+});
+
+$("#addStrengthBtn")?.addEventListener("click", async () => {
+  const title = $("#strengthTitle").value.trim() || $("#strengthCategory").value;
+  await saveDocRecord({
+    category: $("#strengthCategory").value,
+    title,
+    file: $("#strengthFile").files?.[0] || null,
+    externalUrl: $("#strengthUrl").value.trim()
+  });
+  $("#strengthTitle").value = "";
+  $("#strengthFile").value = "";
+  $("#strengthUrl").value = "";
+});
+
+const handleDocClick = async e => {
+  const quickCore = e.target.closest(".quick-core-upload");
+  if (quickCore) {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/pdf,.pdf";
+    input.onchange = async () => {
+      const f = input.files?.[0];
+      if (!f) return;
+      await saveDocRecord({ category: quickCore.dataset.cat, title: quickCore.dataset.title, file: f });
+    };
+    input.click();
     return;
   }
 
-  const previewBtn = event.target.closest(".preview-doc-btn");
-  if (previewBtn) {
-    closeAllDocMenus();
-    return previewLocalPdf(previewBtn.dataset.id);
+  const toggle = e.target.closest("[data-menu-toggle]");
+  if (toggle) {
+    const pop = $(`#doc-menu-${toggle.dataset.menuToggle}`);
+    const open = pop?.classList.contains("open");
+    closeAllMenus();
+    if (pop && !open) pop.classList.add("open");
+    return;
   }
 
-  const downloadBtn = event.target.closest(".download-doc-btn");
-  if (downloadBtn) {
-    closeAllDocMenus();
-    return downloadLocalPdf(downloadBtn.dataset.id, downloadBtn.dataset.title);
+  const preview = e.target.closest(".preview-doc-btn");
+  if (preview) { closeAllMenus(); return previewPdf(preview.dataset.id, preview.dataset.url); }
+
+  const dl = e.target.closest(".download-doc-btn");
+  if (dl) { closeAllMenus(); return downloadPdf(dl.dataset.id, dl.dataset.title, dl.dataset.url); }
+
+  const rep = e.target.closest(".replace-doc-btn");
+  if (rep) { closeAllMenus(); pendingReplaceDocId = rep.dataset.id; return $("#replaceDocFileInput")?.click(); }
+
+  const ren = e.target.closest(".rename-doc-btn");
+  if (ren) {
+    closeAllMenus();
+    const next = prompt("الاسم الجديد:", ren.dataset.title || "");
+    if (!next?.trim()) return;
+    await updateDoc(doc(db, "users", currentUser.uid, "documents", ren.dataset.id), { title: next.trim() });
+    toast("تمت إعادة التسمية.");
+    return loadStudentDocuments(currentUser);
   }
 
-  const renameBtn = event.target.closest(".rename-doc-btn");
-  if (renameBtn) {
-    closeAllDocMenus();
-    return renameStudentDocument(renameBtn.dataset.id, renameBtn.dataset.title);
-  }
-
-  const delBtn = event.target.closest(".del-doc-btn");
-  if (delBtn) {
-    closeAllDocMenus();
-    return deleteStudentDocument(delBtn.dataset.id);
+  const del = e.target.closest(".del-doc-btn");
+  if (del) {
+    closeAllMenus();
+    await deleteVaultItem(`${currentUser.uid}_${del.dataset.id}`);
+    await deleteDoc(doc(db, "users", currentUser.uid, "documents", del.dataset.id));
+    toast("تم الحذف.");
+    return loadStudentDocuments(currentUser);
   }
 };
 
-$("#coreDocsList")?.addEventListener("click", handleDocListClick);
-$("#extraDocsList")?.addEventListener("click", handleDocListClick);
+$("#coreDocsList")?.addEventListener("click", handleDocClick);
+$("#extraDocsList")?.addEventListener("click", handleDocClick);
+
+$("#profileForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!currentUser) return;
+  const payload = {
+    uid: currentUser.uid,
+    name: $("#profileName").value.trim(),
+    email: currentUser.email || "",
+    whatsapp: $("#profileWhatsapp").value.trim(),
+    country: $("#profileCountry").value.trim(),
+    education: $("#profileEducation").value,
+    major: $("#profileMajor").value.trim()
+  };
+  await setDoc(doc(db, "users", currentUser.uid), payload, { merge: true });
+  latestProfileData = { ...latestProfileData, ...payload };
+  updateReadinessUI(latestProfileData, latestDocs);
+  showMessage("#profileMessage", "تم حفظ التغييرات.", true);
+  toast("تم الحفظ.");
+});
 
 $("#logoutBtn")?.addEventListener("click", async () => {
-  if (isLoggingOut) return;
   isLoggingOut = true;
-  try {
-    await signOut(auth);
-  } catch (err) {
-    console.error(err);
-  } finally {
-    window.location.replace("index.html");
-  }
+  try { await signOut(auth); } finally { window.location.replace("index.html"); }
 });
 
 if (!firebaseReady) {
   window.location.replace("index.html");
 } else {
-  let loadedOnce = false;
-  let guestRedirectTimer = null;
-
   onAuthStateChanged(auth, async user => {
     if (isLoggingOut) return;
-    clearTimeout(guestRedirectTimer);
-
-    if (user === undefined) return;
-    if (!user) {
-      if (loadedOnce) {
-        window.location.replace("index.html");
-        return;
-      }
-      guestRedirectTimer = setTimeout(() => {
-        if (!auth.currentUser && !isLoggingOut) {
-          window.location.replace("index.html");
-        }
-      }, 900);
-      return;
-    }
-
-    if (user.uid === ADMIN_UID) {
-      window.location.replace("admin.html");
-      return;
-    }
-
+    if (!user) return window.location.replace("index.html");
+    if (user.uid === ADMIN_UID) return window.location.replace("admin.html");
     currentUser = user;
-    loadedOnce = true;
     await loadStudentProfile(user);
-    await Promise.all([
-      loadStudentDocuments(user),
-      loadStudentConsultations(user)
-    ]);
+    await Promise.all([loadStudentDocuments(user), loadStudentConsultations(user)]);
   });
 }
