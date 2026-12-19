@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 
   <style>
     .hidden { display: none !important; }
@@ -119,7 +119,6 @@
     .other-form-row { display: grid; grid-template-columns: 1.2fr 1.2fr auto; gap: 10px; align-items: center; }
     .muted { color: #67798c; font-size: 13px; margin: 0; }
 
-    /* نظام طلب كرت العضوية */
     .card-workflow {
       width: 100%; max-width: 620px; background: #f8fbfe; border: 1px solid #dce5ef;
       border-radius: 16px; padding: 14px 16px; display: grid; gap: 12px;
@@ -132,9 +131,7 @@
     }
     .card-step-item.done { background: #071629; color: #d4af62; border-color: #d4af62; }
     .card-step-item.current { box-shadow: 0 0 0 2px rgba(212, 175, 98, 0.35); }
-    .membership-card.is-locked { filter: saturate(0.75) brightness(0.92); }
 
-    /* بطاقة العضوية الكحلية والذهبية (LTR داخلي لمطابقة التصميم) */
     .membership-wrap { display: grid; justify-items: center; gap: 16px; }
     .membership-card {
       width: 100%; max-width: 620px; aspect-ratio: 1.586 / 1;
@@ -157,7 +154,6 @@
       content: ""; position: absolute; bottom: -14px; right: -18px; width: 240px; height: 44px;
       background: linear-gradient(90deg, #b88832, #f5da96); transform: rotate(-12deg); opacity: .92; pointer-events: none; z-index: 1;
     }
-
     .membership-top { display: flex; justify-content: flex-end; align-items: center; gap: 12px; position: relative; z-index: 2; }
     .membership-brand-wrap { display: flex; align-items: center; gap: 12px; margin-left: auto; flex-direction: row; }
     .membership-brand { font-size: clamp(20px, 3.4vw, 28px); font-weight: 900; letter-spacing: 1.5px; color: #fff; line-height: 1; }
@@ -167,7 +163,6 @@
       background: rgba(7, 22, 41, 0.75); display: flex; align-items: center; justify-content: center;
       box-shadow: 0 0 14px rgba(212, 175, 98, 0.35);
     }
-
     .membership-mid { display: grid; grid-template-columns: 126px 1fr; align-items: center; gap: 14px; position: relative; z-index: 2; }
     .membership-compass {
       width: 122px; height: 122px; border-radius: 50%; border: 2px solid #d4af62;
@@ -178,7 +173,6 @@
     .membership-name { font-size: clamp(16px, 2.8vw, 25px); font-weight: 900; color: #fff; letter-spacing: .6px; text-shadow: 0 2px 10px rgba(0,0,0,.45); }
     .membership-gold-line { height: 2px; width: 100%; margin: 8px 0 6px; background: linear-gradient(90deg, #d4af62, rgba(212,175,98,0.12)); }
     .membership-sub { font-size: clamp(12px, 1.8vw, 16px); font-weight: 700; color: #e6c478; }
-
     .membership-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; position: relative; z-index: 3; }
     .membership-stats {
       display: grid; grid-template-columns: repeat(3, auto); gap: 16px; align-items: center;
@@ -192,7 +186,6 @@
     .membership-stat span { display: block; font-size: 10px; letter-spacing: 1px; color: #b9cde0; text-transform: uppercase; }
     .membership-stat strong { display: flex; align-items: center; gap: 6px; font-size: clamp(12.5px, 2vw, 17px); font-weight: 900; color: #fff; margin-top: 2px; }
     .status-dot-gold { width: 10px; height: 10px; border-radius: 50%; background: #e8b948; box-shadow: 0 0 8px #e8b948; display: inline-block; }
-
     .qr-frame {
       background: #fff; padding: 6px; border-radius: 12px; border: 2px solid #d4af62;
       width: 74px; height: 74px; flex-shrink: 0; box-shadow: 0 8px 20px rgba(0,0,0,.35); z-index: 3;
@@ -243,7 +236,6 @@
 
 <main class="container dash-main">
 
-  <!-- نسبة الجاهزية -->
   <section class="readiness-strip">
     <div class="readiness-head">
       <span id="completionLabel">جاهزية الملف الدراسي</span>
@@ -252,7 +244,6 @@
     <div class="readiness-bar"><div class="readiness-fill" id="completionBarFill"></div></div>
   </section>
 
-  <!-- بطاقة الطالب + الصورة الشخصية -->
   <section class="student-id-card">
     <div class="student-profile-head">
       <div class="avatar-wrap">
@@ -270,7 +261,6 @@
     <a class="btn btn-gold" href="index.html#scholarships">تصفح المنح ←</a>
   </section>
 
-  <!-- التبويبات -->
   <div class="dash-tabs" role="tablist">
     <button class="dash-tab-btn" type="button" data-dash-tab="profile">بياناتي الشخصية</button>
     <button class="dash-tab-btn active" type="button" data-dash-tab="documents">مستنداتي</button>
@@ -279,10 +269,7 @@
     <button class="dash-tab-btn" type="button" data-dash-tab="notes">ملاحظات الإدارة</button>
   </div>
 
-  <!-- تبويب مستنداتي -->
   <section class="dash-card" id="panel-documents">
-
-    <!-- رحلة المستندات -->
     <div class="journey-card">
       <div class="journey-top">
         <div>
@@ -304,7 +291,6 @@
       </div>
     </div>
 
-    <!-- مستنداتك الأساسية -->
     <div class="doc-box">
       <div>
         <h3>مستنداتك الأساسية</h3>
@@ -313,7 +299,6 @@
       <div id="coreDocsList" class="doc-list"><p class="muted">جارٍ التحميل...</p></div>
     </div>
 
-    <!-- ملفات أخرى (قابلة للطي بالسهم) -->
     <div class="doc-box">
       <button type="button" class="doc-box-toggle" id="toggleOtherBox" aria-expanded="false">
         <div>
@@ -345,10 +330,8 @@
         <div id="otherDocsList" class="doc-list"><p class="muted">لا توجد ملفات أخرى بعد.</p></div>
       </div>
     </div>
-
   </section>
 
-  <!-- تبويب كرت العضوية -->
   <section class="dash-card hidden" id="panel-membership">
     <div style="text-align:center;">
       <h2>كرت عضوية فرصتي</h2>
@@ -356,7 +339,6 @@
     </div>
 
     <div class="membership-wrap">
-      <!-- مراحل طلب الكرت -->
       <div class="card-workflow">
         <div class="card-workflow-top">
           <strong>مراحل طلب كرت العضوية</strong>
@@ -373,8 +355,7 @@
         </div>
       </div>
 
-      <!-- معاينة بطاقة العضوية -->
-      <div class="membership-card is-locked" id="membershipCardFrame">
+      <div class="membership-card hidden" id="membershipCardFrame">
         <div class="membership-top">
           <div class="membership-brand-wrap">
             <span class="membership-brand">FORASTI</span>
@@ -415,7 +396,7 @@
             </div>
             <div class="membership-stat">
               <span>STATUS</span>
-              <strong><i class="status-dot-gold"></i><span id="cardVerifyStatus">PENDING</span></strong>
+              <strong><i class="status-dot-gold"></i><span id="cardVerifyStatus">ACTIVE</span></strong>
             </div>
             <div class="membership-stat">
               <span>SINCE</span>
@@ -427,14 +408,13 @@
         </div>
       </div>
 
-      <div class="membership-actions">
+      <div class="membership-actions hidden" id="membershipActionsRow">
         <button class="btn btn-primary" type="button" id="copyVerifyLinkBtn">نسخ رابط التحقق</button>
         <button class="btn btn-gold" type="button" id="printCardBtn">طباعة / PDF</button>
       </div>
     </div>
   </section>
 
-  <!-- تبويب بياناتي الشخصية -->
   <section class="dash-card hidden" id="panel-profile">
     <h2>البيانات الشخصية والأكاديمية</h2>
     <form id="profileForm" style="display:grid;gap:14px;">
@@ -461,13 +441,11 @@
     </form>
   </section>
 
-  <!-- تبويب استشاراتي -->
   <section class="dash-card hidden" id="panel-consultations">
     <h2>طلبات الاستشارات الخاصة بي</h2>
     <div id="consultationsList" class="doc-list"><p class="muted">جارٍ التحميل...</p></div>
   </section>
 
-  <!-- تبويب ملاحظات الإدارة -->
   <section class="dash-card hidden" id="panel-notes">
     <h2>ملاحظات وتوجيهات الإدارة</h2>
     <div id="adminNotesBox" class="doc-list"><p class="muted">لا توجد ملاحظات إضافية حالياً.</p></div>
@@ -489,6 +467,6 @@
     chevron?.classList.toggle("rotated", !isHidden);
   });
 </script>
-<script type="module" src="dashboard.js?v=20"></script>
+<script type="module" src="dashboard.js?v=21"></script>
 </body>
 </html>
