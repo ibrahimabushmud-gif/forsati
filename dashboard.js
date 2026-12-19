@@ -81,6 +81,15 @@ function formatFileSize(bytes = 0) {
   return mb >= 1 ? `${mb.toFixed(2)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
 /* ---------- IndexedDB لتخزين PDF والصورة الشخصية محلياً ---------- */
 function openVault() {
   return new Promise((resolve, reject) => {
@@ -145,10 +154,25 @@ async function loadAvatar(user, nameText) {
   }
 
   const record = await getVaultItem(`avatar_${user.uid}`);
-  if (record?.buffer && img) {
+  let dataUrl = record?.dataUrl || "";
+
+  if (!dataUrl && record?.buffer) {
     const blob = new Blob([record.buffer], { type: record.mimeType || "image/jpeg" });
-    const url = URL.createObjectURL(blob);
-    img.src = url;
+    dataUrl = await new Promise(resolve => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || ""));
+      r.readAsDataURL(blob);
+    });
+  }
+
+  if (!dataUrl) {
+    try {
+      dataUrl = localStorage.getItem(`forasti_avatar_${user.uid}`) || "";
+    } catch (_) {}
+  }
+
+  if (dataUrl && img) {
+    img.src = dataUrl;
     img.classList.remove("hidden");
     fallback?.classList.add("hidden");
   } else {
@@ -171,21 +195,31 @@ async function handleAvatarChange(event) {
     return;
   }
 
-  const buffer = await file.arrayBuffer();
-  await putVaultItem(`avatar_${currentUser.uid}`, {
-    mimeType: file.type,
-    buffer
-  });
+  try {
+    const dataUrl = await readFileAsDataUrl(file);
+    await putVaultItem(`avatar_${currentUser.uid}`, {
+      mimeType: file.type,
+      dataUrl
+    });
+    try {
+      localStorage.setItem(`forasti_avatar_${currentUser.uid}`, dataUrl);
+    } catch (_) {}
 
-  await loadAvatar(currentUser, latestProfileData.name || currentUser.email);
-  toast("تم تحديث صورتك الشخصية.");
+    await loadAvatar(currentUser, latestProfileData.name || currentUser.email);
+    toast("تم تحديث صورتك الشخصية.");
+  } catch (err) {
+    console.error(err);
+    toast("تعذر حفظ الصورة الشخصية.");
+  } finally {
+    event.target.value = "";
+  }
 }
 
 async function downloadLocalPdf(docId, fallbackTitle = "document.pdf") {
   if (!currentUser) return;
   const record = await getVaultItem(`${currentUser.uid}_${docId}`);
   if (!record?.buffer) {
-    toast("النسخة المحلية غير متوفرة على هذا المتصفح؛ استخدم (فتح الرابط) إن وُجد.");
+    toast("النسخة المحلية غير متوفرة على هذا المتصفح؛ استخدم (فتح الرابط السحابي) إن وُجد.");
     return;
   }
   const blob = new Blob([record.buffer], { type: record.mimeType || "application/pdf" });
@@ -207,7 +241,7 @@ async function previewLocalPdf(docId) {
     toast("لا تتوفر معاينة محلية لهذا الملف على هذا الجهاز.");
     return;
   }
-  const blob = new Blob([record.buffer], { type: "application/pdf" });
+  const blob = new Blob([record.buffer], { type: record.mimeType || "application/pdf" });
   const url = URL.createObjectURL(blob);
   window.open(url, "_blank", "noopener");
   setTimeout(() => URL.revokeObjectURL(url), 10000);
