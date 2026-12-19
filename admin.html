@@ -1,402 +1,291 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="لوحة إدارة منصة فرصتي">
-  <meta name="theme-color" content="#102b4e">
-  <title>لوحة الإدارة | فرصتي</title>
+import { db, auth, firebaseReady } from "./firebase.js";
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=10">
+import {
+  collection,
+  getDocs,
+  doc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  <style>
-    body {
-      background: #f4f8fc;
+import {
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const $ = s => document.querySelector(s);
+const ADMIN_UID = "xYvjwdoysTUXRtncsPJb9XBQrnX2";
+
+const CORE_CATEGORIES = [
+  "جواز السفر أو الهوية",
+  "شهادة الميلاد",
+  "الشهادات وكشوف العلامات",
+  "الشهادة الكرتونية",
+  "خطاب الدافع والسيرة الذاتية",
+  "شهادة عدم محكومية"
+];
+
+let studentsCache = [];
+let selectedStudent = null;
+
+function toast(message) {
+  const el = $("#toast");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+function esc(value = "") {
+  return String(value).replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[ch]);
+}
+
+function formatStudentCode(seq = 1, countryCode = "p") {
+  const safeSeq = Math.max(1, Number(seq) || 1);
+  const yearTwo = String(new Date().getFullYear()).slice(-2);
+  const suffix = String(countryCode || "p").trim().toLowerCase().slice(0, 2) || "p";
+  return `${String(safeSeq).padStart(6, "0")}${yearTwo}${suffix}`;
+}
+
+function formatFileSize(bytes = 0) {
+  if (!bytes) return "";
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1 ? `${mb.toFixed(2)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+/* ---------- تحميل الطلاب ---------- */
+async function loadStudents() {
+  const box = $("#studentsList") || $("#adminStudentsList");
+  if (!box) return;
+
+  try {
+    const snap = await getDocs(collection(db, "users"));
+    studentsCache = snap.docs
+      .map(d => ({ id: d.id, uid: d.id, ...d.data() }))
+      .filter(u => u.uid !== ADMIN_UID)
+      .sort((a, b) => (a.studentSeq || 999999) - (b.studentSeq || 999999));
+
+    if (!studentsCache.length) {
+      box.innerHTML = `<p class="muted">لا يوجد طلاب مسجلون بعد.</p>`;
+      return;
     }
 
-    .admin-topbar {
-      background: #fff;
-      border-bottom: 1px solid #e6edf4;
-      position: sticky;
-      top: 0;
-      z-index: 25;
-    }
+    box.innerHTML = studentsCache.map(st => {
+      const code = formatStudentCode(st.studentSeq || 1, st.countryCode || "p");
+      return `
+        <div class="dash-item" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <strong>${esc(st.name || "طالب بدون اسم")} <span class="status-pill">${esc(code)}</span></strong>
+            <small>${esc(st.email || "")} ${st.whatsapp ? `| واتساب: ${esc(st.whatsapp)}` : ""}</small>
+            <small>${esc(st.country || "غير محدد")} • ${esc(st.education || "غير محدد")} • ${esc(st.major || "غير محدد")}</small>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary inspect-student-btn" type="button" data-uid="${esc(st.uid)}">عرض الملف والمستندات</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  } catch (err) {
+    console.error(err);
+    box.innerHTML = `<p class="muted">تعذر تحميل الطلاب. تحقق من صلاحيات Firestore.</p>`;
+  }
+}
 
-    .admin-topbar-inner {
-      min-height: 76px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
+/* ---------- عرض تفاصيل ومستندات طالب محدد ---------- */
+function ensureInspectorContainer() {
+  let panel = $("#adminStudentInspector");
+  if (panel) return panel;
+  const anchor = $("#studentsList") || $("#adminStudentsList") || document.querySelector("main") || document.body;
+  panel = document.createElement("section");
+  panel.id = "adminStudentInspector";
+  panel.className = "dash-card hidden";
+  panel.style.marginTop = "16px";
+  anchor.parentElement?.insertBefore(panel, anchor.nextSibling) || anchor.appendChild(panel);
+  return panel;
+}
 
-    .admin-main {
-      padding: 28px 0 90px;
-      display: grid;
-      gap: 20px;
-    }
+async function inspectStudent(uid) {
+  const st = studentsCache.find(u => u.uid === uid);
+  if (!st) return;
+  selectedStudent = st;
 
-    .admin-hero {
-      background:
-        radial-gradient(circle at 85% 20%, rgba(233, 180, 76, 0.2), transparent 40%),
-        linear-gradient(120deg, #0d2948, #16487a);
-      color: #fff;
-      border-radius: 18px;
-      padding: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      flex-wrap: wrap;
-    }
+  const panel = ensureInspectorContainer();
+  panel.classList.remove("hidden");
+  panel.innerHTML = `<p class="muted">جارٍ تحميل بيانات ومستندات الطالب...</p>`;
 
-    .admin-hero h1 {
-      margin: 4px 0 6px;
-      font-size: 25px;
-      font-weight: 900;
-    }
+  const code = formatStudentCode(st.studentSeq || 1, st.countryCode || "p");
 
-    .admin-hero p {
-      margin: 0;
-      color: #c8dced;
-      font-size: 13.5px;
-    }
+  let docs = [];
+  try {
+    const docSnap = await getDocs(collection(db, "users", uid, "documents"));
+    docs = docSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (err) {
+    console.error(err);
+  }
 
-    .admin-tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      background: #fff;
-      padding: 10px;
-      border-radius: 14px;
-      border: 1px solid #e6edf4;
-    }
+  const coreDocs = docs.filter(d => CORE_CATEGORIES.includes(d.category));
+  const otherDocs = docs.filter(d => !CORE_CATEGORIES.includes(d.category));
 
-    .admin-tab-btn {
-      border: 0;
-      background: transparent;
-      color: #55687b;
-      padding: 10px 15px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 800;
-    }
+  const renderDocList = list => list.length
+    ? list.map(d => `
+        <div class="dash-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong>📄 ${esc(d.title || d.category)}</strong>
+            <small>${esc(d.category)} ${d.fileName ? `• ${esc(d.fileName)} (${esc(formatFileSize(d.fileSize))})` : ""}</small>
+            ${d.note ? `<small>ملاحظة: ${esc(d.note)}</small>` : ""}
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            ${d.externalUrl ? `<a class="btn btn-outline" href="${esc(d.externalUrl)}" target="_blank" rel="noopener noreferrer">فتح الملف ↗</a>` : `<span class="status-pill">مرفوع محلياً على جهاز الطالب</span>`}
+          </div>
+        </div>
+      `).join("")
+    : `<p class="muted">لا توجد مستندات في هذا القسم.</p>`;
 
-    .admin-tab-btn.active {
-      background: linear-gradient(135deg, #102b4e, #1767b2);
-      color: #fff;
-    }
-
-    .admin-card {
-      background: #fff;
-      border: 1px solid #e6edf4;
-      border-radius: 16px;
-      padding: 22px;
-      display: grid;
-      gap: 16px;
-    }
-
-    .admin-card h2 {
-      margin: 0;
-      font-size: 19px;
-      color: #102b4e;
-    }
-
-    .admin-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .admin-card label {
-      display: grid;
-      gap: 6px;
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #465a70;
-    }
-
-    .admin-card input,
-    .admin-card select,
-    .admin-card textarea {
-      width: 100%;
-      border: 1px solid #dce5ee;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 13px;
-      background: #f8fbfe;
-      outline: 0;
-    }
-
-    .admin-list {
-      display: grid;
-      gap: 12px;
-    }
-
-    .admin-item {
-      border: 1px solid #e6edf4;
-      border-radius: 12px;
-      padding: 14px 16px;
-      background: #fafcff;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .admin-item strong {
-      display: block;
-      color: #102b4e;
-      font-size: 14.5px;
-    }
-
-    .admin-item small {
-      display: block;
-      color: #718096;
-      font-size: 12px;
-      margin-top: 2px;
-    }
-
-    .btn-danger {
-      background: #fff0f0;
-      color: #c0392b;
-      border: 1px solid #f5c2c0;
-    }
-
-    .muted {
-      color: #718096;
-      font-size: 13px;
-      margin: 0;
-    }
-
-    @media (max-width: 760px) {
-      .admin-grid-2 {
-        grid-template-columns: 1fr;
-      }
-
-      .admin-card {
-        padding: 16px;
-      }
-
-      .admin-hero {
-        padding: 18px;
-      }
-    }
-  </style>
-</head>
-
-<body>
-
-<header class="admin-topbar">
-  <div class="container admin-topbar-inner">
-    <a class="brand" href="index.html">
-      <span class="brand-mark">ف</span>
-      <span>فُرصتي<small>لوحة الإدارة</small></span>
-    </a>
-
-    <div class="nav-actions">
-      <a class="btn btn-outline" href="index.html">عرض الموقع</a>
-      <button class="btn btn-outline" id="adminLogoutBtn" type="button">تسجيل الخروج</button>
-    </div>
-  </div>
-</header>
-
-<main class="container admin-main">
-
-  <section class="admin-hero">
-    <div>
-      <span class="section-kicker">إدارة المنصة</span>
-      <h1>لوحة تحكم فرصتي</h1>
-      <p id="adminStatusText">جارٍ التحقق من صلاحيات المدير...</p>
-    </div>
-    <a class="btn btn-gold" href="index.html#scholarships">الانتقال للمنح ←</a>
-  </section>
-
-  <div class="admin-tabs" role="tablist">
-    <button class="admin-tab-btn active" type="button" data-admin-tab="scholarships">المنح الدراسية</button>
-    <button class="admin-tab-btn" type="button" data-admin-tab="banners">البنرات</button>
-    <button class="admin-tab-btn" type="button" data-admin-tab="students">الطلاب</button>
-    <button class="admin-tab-btn" type="button" data-admin-tab="consultations">الاستشارات</button>
-  </div>
-
-  <!-- تبويب المنح -->
-  <section class="admin-card" id="tab-scholarships">
-    <h2>إضافة منحة دراسية جديدة</h2>
-    <form id="addScholarshipForm" style="display:grid;gap:14px;">
-      <div class="admin-grid-2">
-        <label>
-          عنوان المنحة
-          <input type="text" id="schTitle" required placeholder="مثال: منحة الحكومة التركية">
-        </label>
-
-        <label>
-          الدولة
-          <input type="text" id="schCountry" required placeholder="مثال: تركيا">
-        </label>
-
-        <label>
-          الجهة المانحة / الجامعة
-          <input type="text" id="schUniversity" placeholder="مثال: جامعات تركية">
-        </label>
-
-        <label>
-          الدرجة العلمية
-          <select id="schDegree">
-            <option>بكالوريوس</option>
-            <option>ماجستير</option>
-            <option>دكتوراه</option>
-            <option>دبلوم</option>
-            <option>تدريب</option>
-          </select>
-        </label>
-
-        <label>
-          نوع التمويل
-          <select id="schFunding">
-            <option>ممولة بالكامل</option>
-            <option>تمويل جزئي</option>
-            <option>غير ممولة</option>
-          </select>
-        </label>
-
-        <label>
-          آخر موعد للتقديم
-          <input type="text" id="schDeadline" placeholder="مثال: 2027-02-20">
-        </label>
-
-        <label>
-          رابط التقديم الرسمي
-          <input type="url" id="schApplyUrl" placeholder="https://...">
-        </label>
-
-        <label>
-          رابط صورة المنحة (اختياري)
-          <input type="url" id="schImage" placeholder="https://...">
-        </label>
-      </div>
-
-      <label>
-        المستندات المطلوبة
-        <input type="text" id="schRequirements" placeholder="مثال: شهادة الثانوية، كشف علامات، جواز سفر">
-      </label>
-
-      <label>
-        وصف مختصر
-        <textarea id="schDescription" rows="3" placeholder="اكتب نبذة مختصرة عن المنحة..."></textarea>
-      </label>
-
+  panel.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
       <div>
-        <button class="btn btn-primary" type="submit">نشر المنحة</button>
+        <h3 style="margin:0;">ملف الطالب: ${esc(st.name || "طالب")}</h3>
+        <small class="muted">المعرّف: <strong>${esc(code)}</strong> • ${esc(st.email || "")}</small>
       </div>
-      <div class="form-message" id="schMessage"></div>
-    </form>
-
-    <h2 style="margin-top:10px;">المنح المنشورة</h2>
-    <div id="adminScholarshipsList" class="admin-list">
-      <p class="muted">جارٍ تحميل المنح...</p>
+      <button class="btn btn-outline" type="button" id="closeInspectorBtn">إغلاق</button>
     </div>
-  </section>
 
-  <!-- تبويب البنرات -->
-  <section class="admin-card hidden" id="tab-banners">
-    <h2>إضافة بنر إعلاني</h2>
-    <form id="addBannerForm" style="display:grid;gap:14px;">
-      <div class="admin-grid-2">
-        <label>
-          عنوان البنر
-          <input type="text" id="bannerTitle" required placeholder="مثال: فتح باب التقديم للمنح">
-        </label>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0;">
+      <div class="dash-item"><strong>واتساب</strong><small>${esc(st.whatsapp || "—")}</small></div>
+      <div class="dash-item"><strong>الدولة</strong><small>${esc(st.country || "—")}</small></div>
+      <div class="dash-item"><strong>المرحلة</strong><small>${esc(st.education || "—")}</small></div>
+      <div class="dash-item"><strong>التخصص</strong><small>${esc(st.major || "—")}</small></div>
+    </div>
 
-        <label>
-          ترتيب العرض
-          <input type="number" id="bannerOrder" value="1" min="1">
-        </label>
+    <div style="display:grid;gap:8px;margin-bottom:14px;">
+      <label style="font-weight:800;">ملاحظات وتوجيهات الإدارة للطالب</label>
+      <textarea id="adminStudentNotesInput" rows="3" placeholder="اكتب ملاحظة أو اعتماد للطالب...">${esc(st.adminNotes || "")}</textarea>
+      <div><button class="btn btn-gold" type="button" id="saveAdminNotesBtn">حفظ ملاحظة الإدارة</button></div>
+    </div>
 
-        <label>
-          رابط الصورة
-          <input type="url" id="bannerImage" required placeholder="https://...">
-        </label>
-
-        <label>
-          رابط عند الضغط (اختياري)
-          <input type="url" id="bannerLink" placeholder="https://...">
-        </label>
-      </div>
-
+    <div style="display:grid;gap:12px;">
       <div>
-        <button class="btn btn-primary" type="submit">إضافة البنر</button>
+        <h4 style="margin:0 0 8px;">المستندات الأساسية (${coreDocs.length} / ${CORE_CATEGORIES.length})</h4>
+        <div class="dash-list">${renderDocList(coreDocs)}</div>
       </div>
-      <div class="form-message" id="bannerMessage"></div>
-    </form>
-
-    <h2 style="margin-top:10px;">البنرات الحالية</h2>
-    <div id="adminBannersList" class="admin-list">
-      <p class="muted">جارٍ تحميل البنرات...</p>
-    </div>
-  </section>
-
-  <!-- تبويب الطلاب -->
-  <section class="admin-card hidden" id="tab-students">
-    <h2>حسابات الطلاب المسجلين</h2>
-    <p class="muted">يمكنك مراجعة بيانات أي طالب وتعديلها أو إضافة ملاحظات تظهر له في لوحته.</p>
-
-    <div id="adminStudentsList" class="admin-list">
-      <p class="muted">جارٍ تحميل حسابات الطلاب...</p>
-    </div>
-
-    <div id="studentEditorBox" class="hidden" style="border-top:1px solid #e6edf4;padding-top:18px;display:grid;gap:12px;">
-      <h3>تعديل بيانات الطالب: <span id="editingStudentName"></span></h3>
-      <div class="admin-grid-2">
-        <label>
-          الاسم الكامل
-          <input type="text" id="editStudentName">
-        </label>
-        <label>
-          رقم واتساب
-          <input type="text" id="editStudentWhatsapp">
-        </label>
-        <label>
-          الدولة
-          <input type="text" id="editStudentCountry">
-        </label>
-        <label>
-          المرحلة الدراسية
-          <input type="text" id="editStudentEducation">
-        </label>
-        <label>
-          التخصص
-          <input type="text" id="editStudentMajor">
-        </label>
+      <div>
+        <h4 style="margin:0 0 8px;">ملفات أخرى (${otherDocs.length})</h4>
+        <div class="dash-list">${renderDocList(otherDocs)}</div>
       </div>
-      <label>
-        ملاحظات أو تفاصيل إضافية من الإدارة
-        <textarea id="editStudentNotes" rows="3" placeholder="اكتب ملاحظة أو توجيه للطالب..."></textarea>
-      </label>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="btn btn-primary" type="button" id="saveStudentEditsBtn">حفظ تعديلات الطالب</button>
-        <button class="btn btn-outline" type="button" id="cancelStudentEditsBtn">إلغاء</button>
-      </div>
-      <div class="form-message" id="studentEditMessage"></div>
     </div>
-  </section>
+  `;
 
-  <!-- تبويب الاستشارات -->
-  <section class="admin-card hidden" id="tab-consultations">
-    <h2>طلبات الاستشارات الأكاديمية</h2>
-    <div id="adminConsultationsList" class="admin-list">
-      <p class="muted">جارٍ تحميل الاستشارات...</p>
-    </div>
-  </section>
+  $("#closeInspectorBtn")?.addEventListener("click", () => panel.classList.add("hidden"));
+  $("#saveAdminNotesBtn")?.addEventListener("click", async () => {
+    const notes = ($("#adminStudentNotesInput")?.value || "").trim();
+    try {
+      await setDoc(doc(db, "users", uid), { adminNotes: notes }, { merge: true });
+      st.adminNotes = notes;
+      toast("تم حفظ ملاحظة الإدارة.");
+    } catch (err) {
+      console.error(err);
+      toast("تعذر حفظ الملاحظة.");
+    }
+  });
+}
 
-</main>
+/* ---------- طلبات كروت العضوية ---------- */
+function ensureMembershipBox() {
+  let box = $("#membershipRequestsList");
+  if (box) return box;
+  const host = document.querySelector("main") || document.body;
+  const sec = document.createElement("section");
+  sec.className = "dash-card";
+  sec.style.marginTop = "18px";
+  sec.innerHTML = `<h3>طلبات كروت العضوية</h3><div id="membershipRequestsList" class="dash-list"><p class="muted">جارٍ التحميل...</p></div>`;
+  host.appendChild(sec);
+  return $("#membershipRequestsList");
+}
 
-<div class="toast" id="toast"></div>
+async function loadMembershipRequests() {
+  const box = ensureMembershipBox();
+  try {
+    const snap = await getDocs(collection(db, "membership_requests"));
+    const items = snap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
-<script type="module" src="admin.js?v=10"></script>
-</body>
-</html>
+    if (!items.length) {
+      box.innerHTML = `<p class="muted">لا توجد طلبات كروت عضوية حالياً.</p>`;
+      return;
+    }
+
+    box.innerHTML = items.map(req => {
+      const st = req.status || "قيد المراجعة";
+      return `
+        <div class="dash-item" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <strong>${esc(req.studentName || "طالب")} <span class="status-pill ${st === "مكتمل" ? "done" : ""}">${esc(st)}</span></strong>
+            <small>المعرّف: ${esc(req.studentCode || "—")} • ${esc(req.email || "")}</small>
+            ${req.note ? `<small>ملاحظة الطالب: ${esc(req.note)}</small>` : ""}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline card-status-btn" type="button" data-id="${esc(req.id)}" data-status="قيد المراجعة">قيد المراجعة</button>
+            <button class="btn btn-outline card-status-btn" type="button" data-id="${esc(req.id)}" data-status="قيد التنفيذ">قيد التنفيذ</button>
+            <button class="btn btn-gold card-status-btn" type="button" data-id="${esc(req.id)}" data-status="مكتمل">مكتمل ✓</button>
+            <button class="btn btn-outline del-card-req-btn" type="button" data-id="${esc(req.id)}" style="color:#c0392b;">حذف</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  } catch (err) {
+    console.error(err);
+    box.innerHTML = `<p class="muted">تعذر تحميل طلبات كروت العضوية.</p>`;
+  }
+}
+
+document.addEventListener("click", async e => {
+  const inspectBtn = e.target.closest(".inspect-student-btn");
+  if (inspectBtn) return inspectStudent(inspectBtn.dataset.uid);
+
+  const statusBtn = e.target.closest(".card-status-btn");
+  if (statusBtn) {
+    try {
+      await updateDoc(doc(db, "membership_requests", statusBtn.dataset.id), {
+        status: statusBtn.dataset.status,
+        updatedAt: serverTimestamp()
+      });
+      toast(`تم تحديث الحالة إلى: ${statusBtn.dataset.status}`);
+      return loadMembershipRequests();
+    } catch (err) {
+      console.error(err);
+      toast("تعذر تحديث الحالة.");
+    }
+  }
+
+  const delBtn = e.target.closest(".del-card-req-btn");
+  if (delBtn) {
+    try {
+      await deleteDoc(doc(db, "membership_requests", delBtn.dataset.id));
+      toast("تم حذف الطلب.");
+      return loadMembershipRequests();
+    } catch (err) {
+      console.error(err);
+      toast("تعذر حذف الطلب.");
+    }
+  }
+});
+
+$("#logoutBtn")?.addEventListener("click", async () => {
+  try { await signOut(auth); } finally { window.location.replace("index.html"); }
+});
+
+if (!firebaseReady) {
+  window.location.replace("index.html");
+} else {
+  onAuthStateChanged(auth, async user => {
+    if (!user) return window.location.replace("index.html");
+    if (user.uid !== ADMIN_UID) return window.location.replace("dashboard.html");
+    await Promise.all([loadStudents(), loadMembershipRequests()]);
+  });
+}
