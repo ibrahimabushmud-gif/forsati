@@ -22,6 +22,7 @@ import {
 const $ = s => document.querySelector(s);
 const ADMIN_UID = "xYvjwdoysTUXRtncsPJb9XBQrnX2";
 const MAX_PDF_SIZE_MB = 15;
+const MAX_AVATAR_SIZE_MB = 3;
 const DB_NAME = "forasti_pdf_vault";
 const STORE_NAME = "pdfs";
 
@@ -35,6 +36,8 @@ const CORE_CATEGORIES = [
 
 let currentUser = null;
 let isLoggingOut = false;
+let latestProfileData = {};
+let latestDocs = [];
 
 function toast(message) {
   const el = $("#toast");
@@ -78,8 +81,8 @@ function formatFileSize(bytes = 0) {
   return mb >= 1 ? `${mb.toFixed(2)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-/* ---------- IndexedDB لتخزين نسخة PDF محلياً في Chrome ---------- */
-function openPdfVault() {
+/* ---------- IndexedDB لتخزين PDF والصورة الشخصية محلياً ---------- */
+function openVault() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => {
@@ -93,35 +96,27 @@ function openPdfVault() {
   });
 }
 
-async function savePdfLocally(uid, docId, file) {
+async function putVaultItem(key, payload) {
   try {
-    const vault = await openPdfVault();
-    const buffer = await file.arrayBuffer();
+    const vault = await openVault();
     const tx = vault.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).put({
-      key: `${uid}_${docId}`,
-      uid,
-      docId,
-      fileName: file.name,
-      mimeType: "application/pdf",
-      buffer
-    });
+    tx.objectStore(STORE_NAME).put({ key, ...payload });
     await new Promise((res, rej) => {
       tx.oncomplete = res;
       tx.onerror = () => rej(tx.error);
     });
     return true;
   } catch (err) {
-    console.warn("IndexedDB save warning:", err);
+    console.warn("Vault write warning:", err);
     return false;
   }
 }
 
-async function getPdfLocally(uid, docId) {
+async function getVaultItem(key) {
   try {
-    const vault = await openPdfVault();
+    const vault = await openVault();
     const tx = vault.transaction(STORE_NAME, "readonly");
-    const req = tx.objectStore(STORE_NAME).get(`${uid}_${docId}`);
+    const req = tx.objectStore(STORE_NAME).get(key);
     return await new Promise((res, rej) => {
       req.onsuccess = () => res(req.result || null);
       req.onerror = () => rej(req.error);
@@ -131,21 +126,66 @@ async function getPdfLocally(uid, docId) {
   }
 }
 
-async function deletePdfLocally(uid, docId) {
+async function deleteVaultItem(key) {
   try {
-    const vault = await openPdfVault();
+    const vault = await openVault();
     const tx = vault.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).delete(`${uid}_${docId}`);
+    tx.objectStore(STORE_NAME).delete(key);
   } catch (err) {
-    console.warn("IndexedDB delete warning:", err);
+    console.warn("Vault delete warning:", err);
   }
+}
+
+async function loadAvatar(user, nameText) {
+  const img = $("#studentAvatarImg");
+  const fallback = $("#studentAvatarFallback");
+  if (fallback) {
+    const initial = (nameText || user.email || "ف").trim().charAt(0).toUpperCase();
+    fallback.textContent = initial || "ف";
+  }
+
+  const record = await getVaultItem(`avatar_${user.uid}`);
+  if (record?.buffer && img) {
+    const blob = new Blob([record.buffer], { type: record.mimeType || "image/jpeg" });
+    const url = URL.createObjectURL(blob);
+    img.src = url;
+    img.classList.remove("hidden");
+    fallback?.classList.add("hidden");
+  } else {
+    img?.classList.add("hidden");
+    fallback?.classList.remove("hidden");
+  }
+}
+
+async function handleAvatarChange(event) {
+  if (!currentUser) return;
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    toast("يرجى اختيار صورة (JPG أو PNG أو WebP).");
+    return;
+  }
+  if (file.size > MAX_AVATAR_SIZE_MB * 1024 * 1024) {
+    toast(`حجم الصورة يجب ألا يتجاوز ${MAX_AVATAR_SIZE_MB} ميجابايت.`);
+    return;
+  }
+
+  const buffer = await file.arrayBuffer();
+  await putVaultItem(`avatar_${currentUser.uid}`, {
+    mimeType: file.type,
+    buffer
+  });
+
+  await loadAvatar(currentUser, latestProfileData.name || currentUser.email);
+  toast("تم تحديث صورتك الشخصية.");
 }
 
 async function downloadLocalPdf(docId, fallbackTitle = "document.pdf") {
   if (!currentUser) return;
-  const record = await getPdfLocally(currentUser.uid, docId);
+  const record = await getVaultItem(`${currentUser.uid}_${docId}`);
   if (!record?.buffer) {
-    toast("نسخة الملف المحلية غير موجودة على هذا المتصفح؛ استخدم الرابط الخارجي إن وُجد.");
+    toast("النسخة المحلية غير متوفرة على هذا المتصفح؛ استخدم (فتح الرابط) إن وُجد.");
     return;
   }
   const blob = new Blob([record.buffer], { type: record.mimeType || "application/pdf" });
@@ -162,7 +202,7 @@ async function downloadLocalPdf(docId, fallbackTitle = "document.pdf") {
 
 async function previewLocalPdf(docId) {
   if (!currentUser) return;
-  const record = await getPdfLocally(currentUser.uid, docId);
+  const record = await getVaultItem(`${currentUser.uid}_${docId}`);
   if (!record?.buffer) {
     toast("لا تتوفر معاينة محلية لهذا الملف على هذا الجهاز.");
     return;
@@ -195,10 +235,7 @@ function updateReadinessUI(profileData = {}, docs = []) {
     $("#coreDocsCounter").textContent = `${coreDoneCount} / ${CORE_CATEGORIES.length} مستندات أساسية`;
   }
 
-  const totalUnits = profileFields.length + CORE_CATEGORIES.length;
-  const completedUnits = filledProfile + coreDoneCount;
-  const pct = Math.round((completedUnits / totalUnits) * 100);
-
+  const pct = Math.round(((filledProfile + coreDoneCount) / (profileFields.length + CORE_CATEGORIES.length)) * 100);
   if ($("#completionPercent")) $("#completionPercent").textContent = `${pct}%`;
   if ($("#completionBarFill")) $("#completionBarFill").style.width = `${pct}%`;
   if ($("#completionLabel")) {
@@ -209,21 +246,21 @@ function updateReadinessUI(profileData = {}, docs = []) {
 }
 
 /* ---------- الملف الشخصي ---------- */
-let latestProfileData = {};
-let latestDocs = [];
-
 async function loadStudentProfile(user) {
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
     const data = snap.exists() ? snap.data() : {};
     latestProfileData = data;
 
-    const codeSuffix = user.uid.slice(0, 6).toUpperCase();
-    if ($("#studentCodeBadge")) $("#studentCodeBadge").textContent = `معرّف الطالب #FORASTI-${codeSuffix}`;
+    if ($("#studentCodeBadge")) {
+      $("#studentCodeBadge").textContent = `معرّف الطالب #FORASTI-${user.uid.slice(0, 6).toUpperCase()}`;
+    }
 
     const displayName = data.name || user.displayName || user.email?.split("@")[0] || "طالب فرصتي";
     if ($("#studentGreeting")) $("#studentGreeting").textContent = `مرحباً بك، ${displayName}`;
     if ($("#studentMeta")) $("#studentMeta").textContent = user.email || "";
+
+    await loadAvatar(user, displayName);
 
     if ($("#profileName")) $("#profileName").value = data.name || user.displayName || "";
     if ($("#profileEmail")) $("#profileEmail").value = user.email || "";
@@ -239,7 +276,7 @@ async function loadStudentProfile(user) {
           <div class="dash-item">
             <div>
               <strong>ملاحظة من إدارة المنصة</strong>
-              <small style="color:#172b42;margin-top:6px;">${esc(data.adminNotes)}</small>
+              <small style="color:#071629;margin-top:6px;">${esc(data.adminNotes)}</small>
             </div>
           </div>
         `;
@@ -274,6 +311,7 @@ async function saveStudentProfile(event) {
     if ($("#studentGreeting")) {
       $("#studentGreeting").textContent = `مرحباً بك، ${payload.name || "طالب فرصتي"}`;
     }
+    await loadAvatar(currentUser, payload.name || currentUser.email);
     updateReadinessUI(latestProfileData, latestDocs);
     showMessage("#profileMessage", "تم حفظ التغييرات بنجاح.", true);
     toast("تم حفظ التغييرات.");
@@ -283,7 +321,7 @@ async function saveStudentProfile(event) {
   }
 }
 
-/* ---------- المستندات PDF ---------- */
+/* ---------- المستندات PDF وقائمة الثلاث نقاط ---------- */
 function renderDocCard(item, hasLocalPdf) {
   const sizeText = item.fileSize ? ` (${formatFileSize(item.fileSize)})` : "";
   const link = item.externalUrl || "";
@@ -296,15 +334,17 @@ function renderDocCard(item, hasLocalPdf) {
         <small>${esc(item.category || "مستند")} ${item.fileName ? `| ${esc(item.fileName)}${esc(sizeText)}` : ""}</small>
         ${item.note ? `<small style="color:#071629;margin-top:4px;">ملاحظة: ${esc(item.note)}</small>` : ""}
       </div>
-      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+
+      <div class="doc-actions-row">
         <span class="status-pill ${isCore || link || hasLocalPdf ? "done" : ""}">${isCore ? "أساسي" : "محفوظ"}</span>
-        ${hasLocalPdf ? `
-          <button class="btn btn-outline preview-doc-btn" type="button" data-id="${esc(item.id)}">معاينة</button>
-          <button class="btn btn-primary download-doc-btn" type="button" data-id="${esc(item.id)}" data-title="${esc(item.title || "document")}">تنزيل</button>
-        ` : ""}
-        ${link ? `<a class="btn btn-outline" href="${esc(link)}" target="_blank" rel="noopener noreferrer">فتح ↗</a>` : ""}
-        <button class="btn btn-outline rename-doc-btn" type="button" data-id="${esc(item.id)}" data-title="${esc(item.title || "")}">إعادة تسمية</button>
-        <button class="btn btn-outline del-doc-btn" type="button" data-id="${esc(item.id)}" style="color:#c0392b;border-color:#f5c2c0;">حذف</button>
+        <button class="menu-dots-btn" type="button" aria-label="خيارات المستند" data-menu-toggle="${esc(item.id)}">⋮</button>
+        <div class="doc-menu-popover" id="doc-menu-${esc(item.id)}">
+          ${hasLocalPdf ? `<button class="doc-menu-item preview-doc-btn" type="button" data-id="${esc(item.id)}">👁️ معاينة PDF</button>` : ""}
+          ${hasLocalPdf ? `<button class="doc-menu-item download-doc-btn" type="button" data-id="${esc(item.id)}" data-title="${esc(item.title || "document")}">⬇️ تنزيل PDF</button>` : ""}
+          ${link ? `<a class="doc-menu-item" href="${esc(link)}" target="_blank" rel="noopener noreferrer">🔗 فتح الرابط السحابي</a>` : ""}
+          <button class="doc-menu-item rename-doc-btn" type="button" data-id="${esc(item.id)}" data-title="${esc(item.title || "")}">✏️ إعادة تسمية</button>
+          <button class="doc-menu-item danger del-doc-btn" type="button" data-id="${esc(item.id)}">🗑️ حذف</button>
+        </div>
       </div>
     </div>
   `;
@@ -324,7 +364,7 @@ async function loadStudentDocuments(user) {
     latestDocs = items;
     updateReadinessUI(latestProfileData, latestDocs);
 
-    const checks = await Promise.all(items.map(it => getPdfLocally(user.uid, it.id)));
+    const checks = await Promise.all(items.map(it => getVaultItem(`${user.uid}_${it.id}`)));
     const coreItems = [];
     const extraItems = [];
 
@@ -336,7 +376,7 @@ async function loadStudentDocuments(user) {
 
     coreBox.innerHTML = coreItems.length
       ? coreItems.join("")
-      : `<p class="muted">لم تقم بإضافة مستندات أساسية بعد (الجواز، الميلاد، الثانوية، CV، عدم محكومية).</p>`;
+      : `<p class="muted">لم تقم بإضافة مستندات أساسية بعد.</p>`;
 
     extraBox.innerHTML = extraItems.length
       ? extraItems.join("")
@@ -396,7 +436,12 @@ async function addStudentDocument(event) {
     });
 
     if (file) {
-      await savePdfLocally(currentUser.uid, docRef.id, file);
+      const buffer = await file.arrayBuffer();
+      await putVaultItem(`${currentUser.uid}_${docRef.id}`, {
+        fileName: file.name,
+        mimeType: "application/pdf",
+        buffer
+      });
     }
 
     $("#studentDocForm")?.reset();
@@ -405,7 +450,7 @@ async function addStudentDocument(event) {
     await loadStudentDocuments(currentUser);
   } catch (err) {
     console.error(err);
-    showMessage("#docMessage", "تعذر حفظ المستند. تحقق من الاتصال أو قواعد Firestore.");
+    showMessage("#docMessage", "تعذر حفظ المستند.");
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -433,7 +478,7 @@ async function renameStudentDocument(docId, currentTitle) {
 async function deleteStudentDocument(docId) {
   if (!currentUser || !docId) return;
   try {
-    await deletePdfLocally(currentUser.uid, docId);
+    await deleteVaultItem(`${currentUser.uid}_${docId}`);
     await deleteDoc(doc(db, "users", currentUser.uid, "documents", docId));
     toast("تم حذف المستند.");
     await loadStudentDocuments(currentUser);
@@ -480,25 +525,58 @@ async function loadStudentConsultations(user) {
   }
 }
 
+function closeAllDocMenus() {
+  document.querySelectorAll(".doc-menu-popover.open").forEach(el => el.classList.remove("open"));
+}
+
+document.addEventListener("click", event => {
+  if (!event.target.closest(".doc-actions-row")) {
+    closeAllDocMenus();
+  }
+});
+
 document.querySelectorAll("[data-dash-tab]").forEach(btn => {
   btn.addEventListener("click", () => switchDashTab(btn.dataset.dashTab));
 });
 
+$("#avatarUploadBtn")?.addEventListener("click", () => $("#avatarFileInput")?.click());
+$("#avatarFileInput")?.addEventListener("change", handleAvatarChange);
 $("#profileForm")?.addEventListener("submit", saveStudentProfile);
 $("#studentDocForm")?.addEventListener("submit", addStudentDocument);
 
 const handleDocListClick = async event => {
+  const toggleBtn = event.target.closest("[data-menu-toggle]");
+  if (toggleBtn) {
+    const targetMenu = $(`#doc-menu-${toggleBtn.dataset.menuToggle}`);
+    const alreadyOpen = targetMenu?.classList.contains("open");
+    closeAllDocMenus();
+    if (targetMenu && !alreadyOpen) targetMenu.classList.add("open");
+    return;
+  }
+
   const previewBtn = event.target.closest(".preview-doc-btn");
-  if (previewBtn) return previewLocalPdf(previewBtn.dataset.id);
+  if (previewBtn) {
+    closeAllDocMenus();
+    return previewLocalPdf(previewBtn.dataset.id);
+  }
 
   const downloadBtn = event.target.closest(".download-doc-btn");
-  if (downloadBtn) return downloadLocalPdf(downloadBtn.dataset.id, downloadBtn.dataset.title);
+  if (downloadBtn) {
+    closeAllDocMenus();
+    return downloadLocalPdf(downloadBtn.dataset.id, downloadBtn.dataset.title);
+  }
 
   const renameBtn = event.target.closest(".rename-doc-btn");
-  if (renameBtn) return renameStudentDocument(renameBtn.dataset.id, renameBtn.dataset.title);
+  if (renameBtn) {
+    closeAllDocMenus();
+    return renameStudentDocument(renameBtn.dataset.id, renameBtn.dataset.title);
+  }
 
   const delBtn = event.target.closest(".del-doc-btn");
-  if (delBtn) return deleteStudentDocument(delBtn.dataset.id);
+  if (delBtn) {
+    closeAllDocMenus();
+    return deleteStudentDocument(delBtn.dataset.id);
+  }
 };
 
 $("#coreDocsList")?.addEventListener("click", handleDocListClick);
