@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=18">
 
   <style>
     .hidden { display: none !important; }
@@ -87,6 +87,7 @@
       position: relative; border: 1px solid #e5ecf4; border-radius: 14px; padding: 14px 16px; background: #fff;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
+    .doc-meta { flex: 1; min-width: 0; }
     .doc-row strong { display: block; font-size: 14.5px; color: #071629; }
     .doc-row small { display: block; font-size: 12px; color: #67798c; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -118,33 +119,79 @@
     .other-form-row { display: grid; grid-template-columns: 1.2fr 1.2fr auto; gap: 10px; align-items: center; }
     .muted { color: #67798c; font-size: 13px; margin: 0; }
 
-    /* بطاقة العضوية */
+    /* بطاقة العضوية الكحلية والذهبية */
     .membership-wrap { display: grid; justify-items: center; gap: 16px; }
     .membership-card {
-      width: 100%; max-width: 480px; border-radius: 22px; padding: 24px; color: #f5f1e8;
+      width: 100%; max-width: 620px; aspect-ratio: 1.586 / 1;
+      border-radius: 22px; padding: 22px 24px; color: #f5f1e8;
       background:
-        radial-gradient(circle at 88% 82%, rgba(212, 175, 98, 0.35), transparent 45%),
-        linear-gradient(135deg, #071629 0%, #0e2847 58%, #163b66 100%);
-      border: 1px solid rgba(212, 175, 98, 0.45);
-      box-shadow: 0 18px 40px rgba(7, 22, 41, 0.22);
-      display: grid; gap: 22px; position: relative; overflow: hidden;
+        radial-gradient(circle at 18% 52%, rgba(212, 175, 98, 0.22), transparent 36%),
+        radial-gradient(circle at 86% 85%, rgba(212, 175, 98, 0.34), transparent 42%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 400'%3E%3Cg fill='%23d4af62' fill-opacity='0.09'%3E%3Ccircle cx='170' cy='150' r='52'/%3E%3Ccircle cx='420' cy='140' r='78'/%3E%3Ccircle cx='640' cy='165' r='64'/%3E%3Ccircle cx='510' cy='265' r='34'/%3E%3C/g%3E%3C/svg%3E") center/cover no-repeat,
+        linear-gradient(135deg, #051120 0%, #091e38 52%, #0f2f54 100%);
+      border: 2px solid rgba(212, 175, 98, 0.72);
+      box-shadow: 0 20px 44px rgba(7, 22, 41, 0.28), inset 0 0 0 1px rgba(255, 232, 176, 0.25);
+      display: grid; grid-template-rows: auto 1fr auto; gap: 12px; position: relative; overflow: hidden;
     }
-    .membership-top { display: flex; justify-content: space-between; align-items: center; }
-    .membership-brand { font-size: 20px; font-weight: 900; letter-spacing: .5px; color: #fff; }
-    .membership-tag { font-size: 11px; font-weight: 800; color: #d4af62; border: 1px solid rgba(212,175,98,0.45); padding: 3px 10px; border-radius: 999px; }
-    .membership-name { font-size: 20px; font-weight: 900; color: #fff; text-transform: uppercase; }
-    .membership-sub { font-size: 12.5px; color: #c8dced; margin-top: 2px; }
-    .membership-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; }
-    .membership-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; }
-    .membership-meta span { display: block; color: #9eb6cc; font-size: 10.5px; }
-    .membership-meta strong { color: #f2d38b; font-size: 13px; }
-    .qr-box { background: #fff; padding: 6px; border-radius: 12px; width: 76px; height: 76px; flex-shrink: 0; }
+    .membership-card::before {
+      content: ""; position: absolute; top: -18px; left: -18px; width: 140px; height: 70px;
+      background: linear-gradient(135deg, #f3d58d, #b88832); transform: rotate(-24deg); opacity: .92; pointer-events: none;
+    }
+    .membership-card::after {
+      content: ""; position: absolute; bottom: -26px; right: -22px; width: 220px; height: 72px;
+      background: linear-gradient(90deg, #b88832, #f5da96); transform: rotate(-18deg); opacity: .92; pointer-events: none;
+    }
+
+    .membership-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: relative; z-index: 2; }
+    .membership-brand-wrap { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+    .membership-brand { font-size: clamp(20px, 3.4vw, 28px); font-weight: 900; letter-spacing: 1.5px; color: #fff; line-height: 1; }
+    .membership-divider { width: 1.5px; height: 36px; background: linear-gradient(180deg, transparent, #d4af62, transparent); }
+    .membership-emblem-mini {
+      width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #d4af62;
+      background: rgba(7, 22, 41, 0.75); display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 14px rgba(212, 175, 98, 0.35);
+    }
+
+    .membership-mid { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 16px; position: relative; z-index: 2; }
+    .membership-compass {
+      width: 144px; height: 144px; border-radius: 50%; border: 2px solid #d4af62;
+      background: radial-gradient(circle, rgba(212,175,98,0.18), rgba(7,22,41,0.85) 72%);
+      box-shadow: 0 0 26px rgba(212,175,98,0.28); display: flex; align-items: center; justify-content: center; margin: auto;
+    }
+    .membership-identity { text-align: left; direction: ltr; padding-right: 6px; }
+    .membership-name { font-size: clamp(16px, 2.8vw, 25px); font-weight: 900; color: #fff; letter-spacing: .6px; text-shadow: 0 2px 10px rgba(0,0,0,.45); }
+    .membership-gold-line { height: 2px; width: 100%; margin: 8px 0 6px; background: linear-gradient(90deg, #d4af62, rgba(212,175,98,0.12)); }
+    .membership-sub { font-size: clamp(12px, 1.8vw, 16px); font-weight: 700; color: #e6c478; }
+
+    .membership-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; position: relative; z-index: 2; }
+    .membership-stats { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; direction: ltr; }
+    .membership-stat { position: relative; padding-right: 18px; }
+    .membership-stat:not(:last-child)::after {
+      content: ""; position: absolute; right: 0; top: 4px; bottom: 2px; width: 1px;
+      background: linear-gradient(180deg, transparent, #d4af62, transparent);
+    }
+    .membership-stat span { display: block; font-size: 10px; letter-spacing: 1px; color: #b9cde0; text-transform: uppercase; }
+    .membership-stat strong { display: flex; align-items: center; gap: 6px; font-size: clamp(12.5px, 2vw, 17px); font-weight: 900; color: #fff; margin-top: 2px; }
+    .status-dot-gold { width: 10px; height: 10px; border-radius: 50%; background: #e8b948; box-shadow: 0 0 8px #e8b948; display: inline-block; }
+
+    .qr-frame {
+      background: #fff; padding: 6px; border-radius: 12px; border: 2px solid #d4af62;
+      width: 78px; height: 78px; flex-shrink: 0; box-shadow: 0 8px 20px rgba(0,0,0,.35);
+    }
     .membership-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 
     @media (max-width: 760px) {
       .dash-grid-2, .other-form-row { grid-template-columns: 1fr; }
       .journey-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .doc-row { padding: 12px; }
+    }
+    @media (max-width: 640px) {
+      .membership-card { aspect-ratio: auto; padding: 18px; }
+      .membership-mid { grid-template-columns: 1fr; text-align: center; }
+      .membership-compass { width: 104px; height: 104px; }
+      .membership-identity { text-align: center; }
+      .membership-bottom { flex-direction: column; align-items: center; }
+      .membership-stats { justify-content: center; gap: 12px; }
     }
     @media print {
       body * { visibility: hidden; }
@@ -286,20 +333,54 @@
     <div class="membership-wrap">
       <div class="membership-card">
         <div class="membership-top">
-          <div class="membership-brand">FORASTI</div>
-          <span class="membership-tag">MEMBER</span>
-        </div>
-        <div>
-          <div class="membership-name" id="cardStudentName">STUDENT NAME</div>
-          <div class="membership-sub" id="cardStudentEmail">student@forasti.platform</div>
-        </div>
-        <div class="membership-bottom">
-          <div class="membership-meta">
-            <div><span>ID</span><strong id="cardStudentId">#FOR-000</strong></div>
-            <div><span>SINCE</span><strong id="cardSinceDate">2026</strong></div>
-            <div><span>STATUS</span><strong id="cardVerifyStatus">ACTIVE</strong></div>
+          <div class="membership-brand-wrap">
+            <span class="membership-brand">FORASTI</span>
+            <span class="membership-divider"></span>
+            <span class="membership-emblem-mini" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="28" height="28" fill="none">
+                <path d="M9 18L24 11L39 18L24 25L9 18Z" stroke="#e8c373" stroke-width="2.4" fill="rgba(212,175,98,0.2)"/>
+                <path d="M35 20V30" stroke="#e8c373" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M16 36C24 31 33 27 40 20" stroke="#f5da96" stroke-width="2.4" stroke-linecap="round"/>
+              </svg>
+            </span>
           </div>
-          <div class="qr-box" id="membershipQrBox" aria-label="رمز التحقق"></div>
+        </div>
+
+        <div class="membership-mid">
+          <div class="membership-compass" aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="108" height="108" fill="none">
+              <circle cx="60" cy="60" r="50" stroke="#e8c373" stroke-width="2.5"/>
+              <path d="M26 44L60 29L94 44L60 59L26 44Z" fill="rgba(212,175,98,0.22)" stroke="#f5da96" stroke-width="2.5"/>
+              <rect x="52" y="57" width="16" height="25" rx="2" stroke="#f5da96" stroke-width="2.2" fill="#071629"/>
+              <path d="M25 93C46 80 72 72 98 52" stroke="#e8c373" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M84 52H98V66" stroke="#f5da96" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="membership-identity">
+            <div class="membership-name" id="cardStudentName">YOUSEF M. H. ALQAHWAJI</div>
+            <div class="membership-gold-line"></div>
+            <div class="membership-sub">FORASTI member</div>
+          </div>
+        </div>
+
+        <div class="membership-bottom">
+          <div class="membership-stats">
+            <div class="membership-stat">
+              <span>ID</span>
+              <strong id="cardStudentId">00000126p</strong>
+            </div>
+            <div class="membership-stat">
+              <span>STATUS</span>
+              <strong><i class="status-dot-gold"></i><span id="cardVerifyStatus">ACTIVE</span></strong>
+            </div>
+            <div class="membership-stat">
+              <span>SINCE</span>
+              <strong id="cardSinceDate">19/12/2026</strong>
+            </div>
+          </div>
+
+          <div class="qr-frame" id="membershipQrBox" aria-label="رمز التحقق"></div>
         </div>
       </div>
 
@@ -365,6 +446,6 @@
     chevron?.classList.toggle("rotated", !isHidden);
   });
 </script>
-<script type="module" src="dashboard.js?v=16"></script>
+<script type="module" src="dashboard.js?v=18"></script>
 </body>
 </html>
