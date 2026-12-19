@@ -11,7 +11,8 @@ import {
   deleteDoc,
   query,
   where,
-  serverTimestamp
+  serverTimestamp,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
@@ -87,6 +88,13 @@ function readFileAsDataUrl(file) {
     r.onerror = () => reject(r.error);
     r.readAsDataURL(file);
   });
+}
+
+function formatStudentCode(seq = 1, countrySuffix = "p") {
+  const safeSeq = Math.max(1, Number(seq) || 1);
+  const yearTwo = String(new Date().getFullYear()).slice(-2);
+  const suffix = String(countrySuffix || "p").trim().toLowerCase().slice(0, 2) || "p";
+  return `${String(safeSeq).padStart(6, "0")}${yearTwo}${suffix}`;
 }
 
 /* ---------- IndexedDB ---------- */
@@ -240,6 +248,38 @@ async function replacePdfFile(event) {
   await loadStudentDocuments(currentUser);
 }
 
+/* ---------- حجز رقم تسلسلي فريد للطالب ---------- */
+async function ensureStudentSequence(user, existingData = {}) {
+  if (Number.isInteger(existingData.studentSeq) && existingData.studentSeq >= 1) {
+    return existingData.studentSeq;
+  }
+  const counterRef = doc(db, "counters", "students");
+  const userRef = doc(db, "users", user.uid);
+  try {
+    const seq = await runTransaction(db, async tx => {
+      const userSnap = await tx.get(userRef);
+      const uData = userSnap.exists() ? userSnap.data() : {};
+      if (Number.isInteger(uData.studentSeq) && uData.studentSeq >= 1) {
+        return uData.studentSeq;
+      }
+      const counterSnap = await tx.get(counterRef);
+      const nextSeq = (counterSnap.exists() ? Number(counterSnap.data().lastSeq || 0) : 0) + 1;
+      tx.set(counterRef, { lastSeq: nextSeq }, { merge: true });
+      tx.set(userRef, {
+        uid: user.uid,
+        email: user.email || "",
+        studentSeq: nextSeq,
+        countryCode: uData.countryCode || "p"
+      }, { merge: true });
+      return nextSeq;
+    });
+    return seq;
+  } catch (err) {
+    console.warn("Sequence fallback:", err);
+    return 1;
+  }
+}
+
 /* ---------- الجاهزية والملف الشخصي ---------- */
 function updateReadinessUI(profileData = {}, docs = []) {
   const profileFields = [profileData.name, profileData.whatsapp, profileData.country, profileData.education, profileData.major];
@@ -264,10 +304,12 @@ function updateReadinessUI(profileData = {}, docs = []) {
 async function loadStudentProfile(user) {
   const snap = await getDoc(doc(db, "users", user.uid));
   const data = snap.exists() ? snap.data() : {};
-  latestProfileData = data;
+  const studentSeq = await ensureStudentSequence(user, data);
+  const countryCode = data.countryCode || "p";
+  const studentCode = formatStudentCode(studentSeq, countryCode);
+  latestProfileData = { ...data, studentSeq, countryCode };
 
-  const shortId = user.uid.slice(0, 6).toUpperCase();
-  if ($("#studentCodeBadge")) $("#studentCodeBadge").textContent = `معرّف الطالب #FORASTI-${shortId}`;
+  if ($("#studentCodeBadge")) $("#studentCodeBadge").textContent = `معرّف الطالب ${studentCode}`;
   const name = data.name || user.displayName || user.email?.split("@")[0] || "طالب فرصتي";
   if ($("#studentGreeting")) $("#studentGreeting").textContent = `مرحباً بك، ${name}`;
   if ($("#studentMeta")) $("#studentMeta").textContent = `${data.country || "غزة"} • ${user.email || ""}`;
@@ -276,9 +318,10 @@ async function loadStudentProfile(user) {
   // تعبئة بطاقة العضوية
   if ($("#cardStudentName")) $("#cardStudentName").textContent = name;
   if ($("#cardStudentEmail")) $("#cardStudentEmail").textContent = user.email || "";
-  if ($("#cardStudentId")) $("#cardStudentId").textContent = `#FOR-${shortId}`;
+  if ($("#cardStudentId")) $("#cardStudentId").textContent = studentCode;
+  if ($("#cardSinceDate")) $("#cardSinceDate").textContent = String(new Date().getFullYear()).slice(-2);
   if ($("#cardVerifyStatus")) $("#cardVerifyStatus").textContent = data.adminNotes ? "VERIFIED" : "ACTIVE";
-  renderQrSvg(`FORASTI:${user.uid}:${user.email || ""}`);
+  renderQrSvg(`FORASTI:${studentCode}:${user.uid}`);
 
   if ($("#profileName")) $("#profileName").value = data.name || "";
   if ($("#profileEmail")) $("#profileEmail").value = user.email || "";
@@ -400,7 +443,8 @@ $("#avatarFileInput")?.addEventListener("change", handleAvatarChange);
 $("#replaceDocFileInput")?.addEventListener("change", replacePdfFile);
 
 $("#copyVerifyLinkBtn")?.addEventListener("click", async () => {
-  const link = `${window.location.origin}${window.location.pathname}?uid=${currentUser?.uid || ""}`;
+  const code = formatStudentCode(latestProfileData.studentSeq || 1, latestProfileData.countryCode || "p");
+  const link = `${window.location.origin}${window.location.pathname}?member=${code}`;
   try { await navigator.clipboard.writeText(link); toast("تم نسخ رابط التحقق."); }
   catch (_) { toast("تعذر النسخ التلقائي."); }
 });
