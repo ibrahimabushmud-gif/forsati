@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 
   <style>
     body { background: #f4f7fb; color: #071629; }
@@ -27,7 +27,28 @@
       display: grid;
       gap: 14px;
     }
-    .student-id-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .student-id-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .student-profile-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+    .avatar-wrap { position: relative; width: 78px; height: 78px; flex-shrink: 0; }
+    .avatar-img {
+      width: 78px; height: 78px; border-radius: 50%; object-fit: cover;
+      border: 2.5px solid #d4af62; background: #0d2340; display: block;
+    }
+    .avatar-fallback {
+      width: 78px; height: 78px; border-radius: 50%;
+      border: 2.5px solid #d4af62; background: #0d2340; color: #d4af62;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 900;
+    }
+    .avatar-upload-btn {
+      position: absolute; bottom: -2px; left: -2px;
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1.5px solid #071629; background: #d4af62; color: #071629;
+      font-size: 14px; font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+
     .student-chip { display: inline-block; background: rgba(212, 175, 98, 0.16); color: #d4af62; border: 1px solid rgba(212, 175, 98, 0.4); padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
     .student-id-card h1 { margin: 6px 0 2px; font-size: clamp(20px, 3vw, 26px); font-weight: 900; color: #fff; }
     .student-id-card p { margin: 0; color: #d6e2ef; font-size: 13px; }
@@ -59,9 +80,36 @@
 
     .doc-section-box { border: 1px solid #e6edf5; border-radius: 14px; padding: 14px; background: #fcfdff; display: grid; gap: 10px; }
     .dash-list { display: grid; gap: 10px; }
-    .dash-item { border: 1px solid #e5ecf4; border-radius: 13px; padding: 13px 15px; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .dash-item {
+      position: relative; border: 1px solid #e5ecf4; border-radius: 13px; padding: 13px 15px; background: #fff;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
     .dash-item strong { display: block; color: #071629; font-size: 14px; }
     .dash-item small { display: block; color: #67798c; font-size: 12px; margin-top: 2px; }
+
+    .doc-actions-row { display: flex; align-items: center; gap: 8px; position: relative; }
+    .menu-dots-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: 1px solid #d7e2ed;
+      background: #f8fbfe; color: #071629; font-size: 18px; font-weight: 900;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+    }
+    .menu-dots-btn:hover { border-color: #d4af62; background: #fff9ec; }
+
+    .doc-menu-popover {
+      position: absolute; top: 42px; left: 0; min-width: 175px;
+      background: #fff; border: 1px solid #dce5ef; border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(7, 22, 41, 0.14);
+      padding: 6px; display: none; flex-direction: column; gap: 2px; z-index: 40;
+    }
+    .doc-menu-popover.open { display: flex; }
+    .doc-menu-item {
+      width: 100%; border: 0; background: transparent; text-align: right;
+      padding: 9px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 800;
+      color: #071629; cursor: pointer; text-decoration: none; display: block;
+    }
+    .doc-menu-item:hover { background: #f4f7fb; }
+    .doc-menu-item.danger { color: #c0392b; }
+    .doc-menu-item.danger:hover { background: #fff2f2; }
 
     .status-pill { background: #fff6e0; color: #9c680c; border: 1px solid #efd28c; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
     .status-pill.done { background: #e8f8ef; color: #16834a; border-color: #a8e6c3; }
@@ -92,13 +140,21 @@
 
 <main class="container dash-main">
 
-  <!-- بطاقة الطالب والجاهزية -->
+  <!-- بطاقة الطالب والجاهزية + صورة شخصية -->
   <section class="student-id-card">
     <div class="student-id-top">
-      <div>
-        <span class="student-chip" id="studentCodeBadge">معرّف الطالب #FORASTI</span>
-        <h1 id="studentGreeting">مرحباً بك في فرصتي</h1>
-        <p id="studentMeta">تابع بياناتك، مستنداتك، واستشاراتك من مكان واحد.</p>
+      <div class="student-profile-head">
+        <div class="avatar-wrap">
+          <img id="studentAvatarImg" class="avatar-img hidden" alt="الصورة الشخصية للطالب">
+          <div id="studentAvatarFallback" class="avatar-fallback">ف</div>
+          <button type="button" class="avatar-upload-btn" id="avatarUploadBtn" title="تغيير الصورة الشخصية">📷</button>
+          <input type="file" id="avatarFileInput" accept="image/png,image/jpeg,image/webp" class="hidden">
+        </div>
+        <div>
+          <span class="student-chip" id="studentCodeBadge">معرّف الطالب #FORASTI</span>
+          <h1 id="studentGreeting">مرحباً بك في فرصتي</h1>
+          <p id="studentMeta">تابع بياناتك، مستنداتك، واستشاراتك من مكان واحد.</p>
+        </div>
       </div>
       <a class="btn btn-gold" href="index.html#scholarships">تصفح المنح ←</a>
     </div>
@@ -168,7 +224,7 @@
   <section class="dash-card hidden" id="panel-documents">
     <h2>ملفاتي ومستنداتي الأكاديمية (PDF)</h2>
     <div class="doc-note-hint">
-      للاسترجاع والتنزيل من <strong>أي جهاز أو متصفح</strong>، أضف رابط <strong>Google Drive</strong> مع الملف؛ والملفات الصغيرة المرفوعة من هذا المتصفح تتوفر أيضاً للمعاينة والتنزيل السريع محلياً.
+      للاسترجاع والتنزيل من <strong>أي جهاز أو متصفح</strong>، أضف رابط <strong>Google Drive</strong> مع الملف؛ والملفات الصغيرة المرفوعة من هذا المتصفح تتوفر أيضاً للمعاينة والتنزيل السريع من قائمة <strong>⋮</strong>.
     </div>
 
     <form id="studentDocForm" class="doc-section-box">
@@ -228,6 +284,6 @@
 </main>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="dashboard.js?v=11"></script>
+<script type="module" src="dashboard.js?v=12"></script>
 </body>
 </html>
