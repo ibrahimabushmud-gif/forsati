@@ -30,6 +30,7 @@ const CORE_CATEGORIES = [
   "جواز السفر أو الهوية",
   "شهادة الميلاد",
   "الشهادات وكشوف العلامات",
+  "الشهادة الكرتونية",
   "خطاب الدافع والسيرة الذاتية",
   "شهادة عدم محكومية"
 ];
@@ -68,6 +69,7 @@ function switchDashTab(tab) {
   });
   $("#panel-profile")?.classList.toggle("hidden", tab !== "profile");
   $("#panel-documents")?.classList.toggle("hidden", tab !== "documents");
+  $("#panel-membership")?.classList.toggle("hidden", tab !== "membership");
   $("#panel-consultations")?.classList.toggle("hidden", tab !== "consultations");
   $("#panel-notes")?.classList.toggle("hidden", tab !== "notes");
 }
@@ -132,9 +134,7 @@ async function deleteVaultItem(key) {
 async function loadAvatar(user, nameText) {
   const img = $("#studentAvatarImg");
   const fallback = $("#studentAvatarFallback");
-  if (fallback) {
-    fallback.textContent = ((nameText || user.email || "ف").trim().charAt(0) || "ف").toUpperCase();
-  }
+  if (fallback) fallback.textContent = ((nameText || user.email || "ف").trim().charAt(0) || "ف").toUpperCase();
   const rec = await getVaultItem(`avatar_${user.uid}`);
   let dataUrl = rec?.dataUrl || "";
   if (!dataUrl) {
@@ -165,7 +165,29 @@ async function handleAvatarChange(event) {
   event.target.value = "";
 }
 
-/* ---------- معاينة / تحميل / استبدال / إعادة تسمية / حذف ---------- */
+/* ---------- QR بسيط لبطاقة العضوية ---------- */
+function renderQrSvg(text) {
+  const box = $("#membershipQrBox");
+  if (!box) return;
+  const size = 21;
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  let rects = "";
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const isCorner = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+      const isBorder = isCorner && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+      const bit = isCorner ? isBorder : (((hash >>> ((r * size + c) % 24)) ^ (r * 7 + c * 13)) & 1) === 1;
+      if (bit) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#071629"/>`;
+    }
+  }
+  box.innerHTML = `<svg viewBox="0 0 ${size} ${size}" width="100%" height="100%" shape-rendering="crispEdges">${rects}</svg>`;
+}
+
+/* ---------- معاينة / تحميل / استبدال ---------- */
 async function previewPdf(docId, externalUrl = "") {
   if (!currentUser) return;
   const rec = await getVaultItem(`${currentUser.uid}_${docId}`);
@@ -230,8 +252,8 @@ function updateReadinessUI(profileData = {}, docs = []) {
   });
   if ($("#coreDocsCounter")) $("#coreDocsCounter").textContent = `${coreDone}/${CORE_CATEGORIES.length}`;
 
-  const extraCount = docs.filter(d => !CORE_CATEGORIES.includes(d.category)).length;
-  if ($("#strengthCounter")) $("#strengthCounter").textContent = `${extraCount} مرفوع`;
+  const otherCount = docs.filter(d => !CORE_CATEGORIES.includes(d.category)).length;
+  if ($("#otherDocsCounter")) $("#otherDocsCounter").textContent = `${otherCount} مرفوع`;
 
   const pct = Math.round(((filledProfile + coreDone) / (profileFields.length + CORE_CATEGORIES.length)) * 100);
   if ($("#completionPercent")) $("#completionPercent").textContent = `${pct}%`;
@@ -244,11 +266,19 @@ async function loadStudentProfile(user) {
   const data = snap.exists() ? snap.data() : {};
   latestProfileData = data;
 
-  if ($("#studentCodeBadge")) $("#studentCodeBadge").textContent = `معرّف الطالب #FORASTI-${user.uid.slice(0, 6).toUpperCase()}`;
+  const shortId = user.uid.slice(0, 6).toUpperCase();
+  if ($("#studentCodeBadge")) $("#studentCodeBadge").textContent = `معرّف الطالب #FORASTI-${shortId}`;
   const name = data.name || user.displayName || user.email?.split("@")[0] || "طالب فرصتي";
   if ($("#studentGreeting")) $("#studentGreeting").textContent = `مرحباً بك، ${name}`;
   if ($("#studentMeta")) $("#studentMeta").textContent = `${data.country || "غزة"} • ${user.email || ""}`;
   await loadAvatar(user, name);
+
+  // تعبئة بطاقة العضوية
+  if ($("#cardStudentName")) $("#cardStudentName").textContent = name;
+  if ($("#cardStudentEmail")) $("#cardStudentEmail").textContent = user.email || "";
+  if ($("#cardStudentId")) $("#cardStudentId").textContent = `#FOR-${shortId}`;
+  if ($("#cardVerifyStatus")) $("#cardVerifyStatus").textContent = data.adminNotes ? "VERIFIED" : "ACTIVE";
+  renderQrSvg(`FORASTI:${user.uid}:${user.email || ""}`);
 
   if ($("#profileName")) $("#profileName").value = data.name || "";
   if ($("#profileEmail")) $("#profileEmail").value = user.email || "";
@@ -271,10 +301,9 @@ function renderDocRow(item, hasLocalPdf, labelOverride = "") {
   const link = item.externalUrl || "";
   return `
     <div class="doc-row">
-      <div style="flex:1;min-width:170px;">
+      <div class="doc-meta">
         <strong>${esc(labelOverride || item.title || item.category)}</strong>
         <small>${esc(item.category)} ${item.fileName ? `• ${esc(item.fileName)}${esc(sizeText)}` : ""}</small>
-        ${item.note ? `<small style="color:#071629;">${esc(item.note)}</small>` : ""}
       </div>
       <div class="doc-controls">
         <button class="icon-btn preview-doc-btn" type="button" title="معاينة" data-id="${esc(item.id)}" data-url="${esc(link)}">👁</button>
@@ -305,6 +334,7 @@ async function loadStudentDocuments(user) {
     { cat: "جواز السفر أو الهوية", label: "جواز السفر / الهوية" },
     { cat: "شهادة الميلاد", label: "شهادة الميلاد" },
     { cat: "الشهادات وكشوف العلامات", label: "الشهادة الثانوية / الدرجات" },
+    { cat: "الشهادة الكرتونية", label: "الشهادة الكرتونية" },
     { cat: "خطاب الدافع والسيرة الذاتية", label: "السيرة الذاتية (CV)" },
     { cat: "شهادة عدم محكومية", label: "شهادة عدم محكومية" }
   ];
@@ -314,7 +344,7 @@ async function loadStudentDocuments(user) {
     if (found) return renderDocRow(found, localMap.get(found.id), found.title || label);
     return `
       <div class="doc-row">
-        <div><strong>${label}</strong><small>غير مرفوع بعد</small></div>
+        <div class="doc-meta"><strong>${label}</strong><small>غير مرفوع بعد</small></div>
         <div class="doc-controls">
           <span class="status-pill">مطلوب</span>
           <button class="btn btn-outline quick-core-upload" type="button" data-cat="${esc(cat)}" data-title="${esc(label)}">+ رفع</button>
@@ -323,10 +353,10 @@ async function loadStudentDocuments(user) {
     `;
   }).join("");
 
-  const extras = items.filter(d => !CORE_CATEGORIES.includes(d.category));
-  $("#extraDocsList").innerHTML = extras.length
-    ? extras.map(d => renderDocRow(d, localMap.get(d.id))).join("")
-    : `<p class="muted">لا توجد مستندات إضافية بعد.</p>`;
+  const others = items.filter(d => !CORE_CATEGORIES.includes(d.category));
+  $("#otherDocsList").innerHTML = others.length
+    ? others.map(d => renderDocRow(d, localMap.get(d.id))).join("")
+    : `<p class="muted">لا توجد ملفات أخرى بعد.</p>`;
 }
 
 async function saveDocRecord({ category, title, file, externalUrl = "", note = "" }) {
@@ -358,7 +388,7 @@ async function loadStudentConsultations(user) {
   const snap = await getDocs(qMine);
   const mine = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
   $("#consultationsList").innerHTML = mine.length
-    ? mine.map(c => `<div class="doc-row"><div><strong>${esc(c.type || "استشارة")}</strong><small>${esc(c.details || "")}</small>${c.adminReply ? `<small style="color:#1767b2;font-weight:700;">رد الإدارة: ${esc(c.adminReply)}</small>` : ""}</div><span class="status-pill ${c.status === "مكتمل" ? "done" : ""}">${esc(c.status || "قيد المراجعة")}</span></div>`).join("")
+    ? mine.map(c => `<div class="doc-row"><div class="doc-meta"><strong>${esc(c.type || "استشارة")}</strong><small>${esc(c.details || "")}</small>${c.adminReply ? `<small style="color:#1767b2;font-weight:700;">رد الإدارة: ${esc(c.adminReply)}</small>` : ""}</div><span class="status-pill ${c.status === "مكتمل" ? "done" : ""}">${esc(c.status || "قيد المراجعة")}</span></div>`).join("")
     : `<p class="muted">لا توجد طلبات استشارة بعد.</p>`;
 }
 
@@ -369,29 +399,25 @@ $("#avatarUploadBtn")?.addEventListener("click", () => $("#avatarFileInput")?.cl
 $("#avatarFileInput")?.addEventListener("change", handleAvatarChange);
 $("#replaceDocFileInput")?.addEventListener("change", replacePdfFile);
 
-$("#quickOtherDocForm")?.addEventListener("submit", async e => {
-  e.preventDefault();
-  await saveDocRecord({
-    category: "مستند آخر",
-    title: $("#quickDocTitle").value.trim(),
-    file: $("#quickDocFile").files?.[0] || null,
-    externalUrl: $("#quickDocUrl").value.trim(),
-    note: $("#quickDocNote").value.trim()
-  });
-  e.target.reset();
+$("#copyVerifyLinkBtn")?.addEventListener("click", async () => {
+  const link = `${window.location.origin}${window.location.pathname}?uid=${currentUser?.uid || ""}`;
+  try { await navigator.clipboard.writeText(link); toast("تم نسخ رابط التحقق."); }
+  catch (_) { toast("تعذر النسخ التلقائي."); }
 });
+$("#printCardBtn")?.addEventListener("click", () => window.print());
 
-$("#addStrengthBtn")?.addEventListener("click", async () => {
-  const title = $("#strengthTitle").value.trim() || $("#strengthCategory").value;
+$("#addOtherBtn")?.addEventListener("click", async () => {
+  const cat = $("#otherCategory")?.value || "مستند آخر";
+  const title = ($("#otherTitle")?.value || "").trim() || cat;
   await saveDocRecord({
-    category: $("#strengthCategory").value,
+    category: cat,
     title,
-    file: $("#strengthFile").files?.[0] || null,
-    externalUrl: $("#strengthUrl").value.trim()
+    file: $("#otherFile")?.files?.[0] || null,
+    externalUrl: ($("#otherUrl")?.value || "").trim()
   });
-  $("#strengthTitle").value = "";
-  $("#strengthFile").value = "";
-  $("#strengthUrl").value = "";
+  if ($("#otherTitle")) $("#otherTitle").value = "";
+  if ($("#otherFile")) $("#otherFile").value = "";
+  if ($("#otherUrl")) $("#otherUrl").value = "";
 });
 
 const handleDocClick = async e => {
@@ -448,7 +474,7 @@ const handleDocClick = async e => {
 };
 
 $("#coreDocsList")?.addEventListener("click", handleDocClick);
-$("#extraDocsList")?.addEventListener("click", handleDocClick);
+$("#otherDocsList")?.addEventListener("click", handleDocClick);
 
 $("#profileForm")?.addEventListener("submit", async e => {
   e.preventDefault();
