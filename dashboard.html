@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
 
   <style>
     .hidden { display: none !important; }
@@ -119,6 +119,21 @@
     .other-form-row { display: grid; grid-template-columns: 1.2fr 1.2fr auto; gap: 10px; align-items: center; }
     .muted { color: #67798c; font-size: 13px; margin: 0; }
 
+    /* نظام طلب كرت العضوية */
+    .card-workflow {
+      width: 100%; max-width: 620px; background: #f8fbfe; border: 1px solid #dce5ef;
+      border-radius: 16px; padding: 14px 16px; display: grid; gap: 12px;
+    }
+    .card-workflow-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .card-steps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .card-step-item {
+      border: 1px solid #d7e2ed; border-radius: 11px; padding: 9px 8px; text-align: center;
+      font-size: 12px; font-weight: 800; color: #54687d; background: #fff;
+    }
+    .card-step-item.done { background: #071629; color: #d4af62; border-color: #d4af62; }
+    .card-step-item.current { box-shadow: 0 0 0 2px rgba(212, 175, 98, 0.35); }
+    .membership-card.is-locked { filter: saturate(0.75) brightness(0.92); }
+
     /* بطاقة العضوية الكحلية والذهبية (LTR داخلي لمطابقة التصميم) */
     .membership-wrap { display: grid; justify-items: center; gap: 16px; }
     .membership-card {
@@ -207,7 +222,7 @@
       body * { visibility: hidden; }
       #panel-membership, #panel-membership * { visibility: visible; }
       #panel-membership { position: fixed; inset: 0; border: 0; box-shadow: none; }
-      .membership-actions { display: none !important; }
+      .membership-actions, .card-workflow { display: none !important; }
     }
   </style>
 </head>
@@ -337,11 +352,29 @@
   <section class="dash-card hidden" id="panel-membership">
     <div style="text-align:center;">
       <h2>كرت عضوية فرصتي</h2>
-      <p class="muted">بطاقة تعريف الطالب الرقمية داخل منصة FORASTI.</p>
+      <p class="muted">قدّم طلب إصدار كرت العضوية وتابع حالته حتى الاعتماد.</p>
     </div>
 
     <div class="membership-wrap">
-      <div class="membership-card">
+      <!-- مراحل طلب الكرت -->
+      <div class="card-workflow">
+        <div class="card-workflow-top">
+          <strong>مراحل طلب كرت العضوية</strong>
+          <span class="status-pill" id="cardRequestStatusBadge">غير مطلوب</span>
+        </div>
+        <div class="card-steps-grid">
+          <div class="card-step-item" data-card-step="قيد المراجعة">1. قيد المراجعة</div>
+          <div class="card-step-item" data-card-step="قيد التنفيذ">2. قيد التنفيذ</div>
+          <div class="card-step-item" data-card-step="مكتمل">3. مكتمل</div>
+        </div>
+        <div class="dash-grid-2">
+          <input type="text" id="membershipRequestNote" maxlength="180" placeholder="ملاحظة للإدارة (اختياري: التخصص أو اللغة)">
+          <button class="btn btn-gold" type="button" id="requestMembershipBtn">طلب كرت العضوية</button>
+        </div>
+      </div>
+
+      <!-- معاينة بطاقة العضوية -->
+      <div class="membership-card is-locked" id="membershipCardFrame">
         <div class="membership-top">
           <div class="membership-brand-wrap">
             <span class="membership-brand">FORASTI</span>
@@ -368,7 +401,7 @@
           </div>
 
           <div class="membership-identity">
-            <div class="membership-name" id="cardStudentName">YOUSEF M. H. ALQAWAJI</div>
+            <div class="membership-name" id="cardStudentName">STUDENT NAME</div>
             <div class="membership-gold-line"></div>
             <div class="membership-sub">FORASTI member</div>
           </div>
@@ -382,11 +415,11 @@
             </div>
             <div class="membership-stat">
               <span>STATUS</span>
-              <strong><i class="status-dot-gold"></i><span id="cardVerifyStatus">ACTIVE</span></strong>
+              <strong><i class="status-dot-gold"></i><span id="cardVerifyStatus">PENDING</span></strong>
             </div>
             <div class="membership-stat">
               <span>SINCE</span>
-              <strong id="cardSinceDate">26</strong>
+              <strong id="cardSinceDate">19/12/2026</strong>
             </div>
           </div>
 
@@ -456,6 +489,6 @@
     chevron?.classList.toggle("rotated", !isHidden);
   });
 </script>
-<script type="module" src="dashboard.js?v=19"></script>
+<script type="module" src="dashboard.js?v=20"></script>
 </body>
 </html>
