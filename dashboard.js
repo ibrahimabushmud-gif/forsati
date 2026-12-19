@@ -12,7 +12,8 @@ import {
   query,
   where,
   serverTimestamp,
-  runTransaction
+  runTransaction,
+  onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
@@ -195,6 +196,88 @@ function renderQrSvg(text) {
   box.innerHTML = `<svg viewBox="0 0 ${size} ${size}" width="100%" height="100%" shape-rendering="crispEdges">${rects}</svg>`;
 }
 
+/* ---------- طلب وتتبع كرت العضوية ---------- */
+function setMembershipStepUI(status = "غير مطلوب") {
+  const steps = ["قيد المراجعة", "قيد التنفيذ", "مكتمل"];
+  const activeIndex = steps.indexOf(status);
+
+  document.querySelectorAll("[data-card-step]").forEach((el, idx) => {
+    el.classList.toggle("done", activeIndex >= idx && activeIndex !== -1);
+    el.classList.toggle("current", el.dataset.cardStep === status);
+  });
+
+  const badge = $("#cardRequestStatusBadge");
+  const btn = $("#requestMembershipBtn");
+  const cardStatusText = $("#cardVerifyStatus");
+  const cardBox = $("#membershipCardFrame");
+
+  if (badge) {
+    badge.textContent = status;
+    badge.classList.toggle("done", status === "مكتمل");
+  }
+  if (cardStatusText) {
+    cardStatusText.textContent = status === "مكتمل" ? "ACTIVE" : status === "غير مطلوب" ? "PENDING" : status;
+  }
+
+  if (btn) {
+    if (status === "مكتمل") {
+      btn.textContent = "تم اعتماد الكرت ✓";
+      btn.disabled = true;
+    } else if (status === "قيد التنفيذ" || status === "قيد المراجعة") {
+      btn.textContent = "تم إرسال الطلب (قيد المتابعة)";
+      btn.disabled = true;
+    } else {
+      btn.textContent = "طلب كرت العضوية";
+      btn.disabled = false;
+    }
+  }
+
+  if (cardBox) {
+    cardBox.classList.toggle("is-locked", status !== "مكتمل");
+  }
+}
+
+function watchMembershipRequest(user) {
+  const qReq = query(collection(db, "membership_requests"), where("uid", "==", user.uid));
+  onSnapshot(qReq, snap => {
+    if (snap.empty) {
+      setMembershipStepUI("غير مطلوب");
+      return;
+    }
+    const items = snap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
+    setMembershipStepUI(items[0].status || "قيد المراجعة");
+  }, err => {
+    console.warn("Membership listener warning:", err);
+  });
+}
+
+async function requestMembershipCard() {
+  if (!currentUser) return;
+  const note = ($("#membershipRequestNote")?.value || "").trim();
+  const code = $("#cardStudentId")?.textContent?.trim() || formatStudentCode(latestProfileData.studentSeq || 1, latestProfileData.countryCode || "p");
+  const name = latestProfileData.name || currentUser.displayName || currentUser.email?.split("@")[0] || "طالب فرصتي";
+
+  try {
+    await addDoc(collection(db, "membership_requests"), {
+      uid: currentUser.uid,
+      studentName: name,
+      email: currentUser.email || "",
+      studentCode: code,
+      note,
+      status: "قيد المراجعة",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    if ($("#membershipRequestNote")) $("#membershipRequestNote").value = "";
+    toast("تم إرسال طلب كرت العضوية للإدارة.");
+  } catch (err) {
+    console.error(err);
+    toast("تعذر إرسال الطلب، تحقق من صلاحيات Firestore.");
+  }
+}
+
 /* ---------- معاينة / تحميل / استبدال ---------- */
 async function previewPdf(docId, externalUrl = "") {
   if (!currentUser) return;
@@ -317,10 +400,12 @@ async function loadStudentProfile(user) {
 
   // تعبئة بطاقة العضوية
   if ($("#cardStudentName")) $("#cardStudentName").textContent = name;
-  if ($("#cardStudentEmail")) $("#cardStudentEmail").textContent = user.email || "";
   if ($("#cardStudentId")) $("#cardStudentId").textContent = studentCode;
-  if ($("#cardSinceDate")) $("#cardSinceDate").textContent = String(new Date().getFullYear()).slice(-2);
-  if ($("#cardVerifyStatus")) $("#cardVerifyStatus").textContent = data.adminNotes ? "VERIFIED" : "ACTIVE";
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, "0");
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const yyyy = now.getFullYear();
+  if ($("#cardSinceDate")) $("#cardSinceDate").textContent = `${dd}/${mm}/${yyyy}`;
   renderQrSvg(`FORASTI:${studentCode}:${user.uid}`);
 
   if ($("#profileName")) $("#profileName").value = data.name || "";
@@ -441,6 +526,7 @@ document.querySelectorAll("[data-dash-tab]").forEach(b => b.addEventListener("cl
 $("#avatarUploadBtn")?.addEventListener("click", () => $("#avatarFileInput")?.click());
 $("#avatarFileInput")?.addEventListener("change", handleAvatarChange);
 $("#replaceDocFileInput")?.addEventListener("change", replacePdfFile);
+$("#requestMembershipBtn")?.addEventListener("click", requestMembershipCard);
 
 $("#copyVerifyLinkBtn")?.addEventListener("click", async () => {
   const code = formatStudentCode(latestProfileData.studentSeq || 1, latestProfileData.countryCode || "p");
@@ -553,6 +639,7 @@ if (!firebaseReady) {
     if (user.uid === ADMIN_UID) return window.location.replace("admin.html");
     currentUser = user;
     await loadStudentProfile(user);
+    watchMembershipRequest(user);
     await Promise.all([loadStudentDocuments(user), loadStudentConsultations(user)]);
   });
 }
