@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 
   <style>
     .hidden { display: none !important; }
@@ -62,8 +62,8 @@
     }
     .journey-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .journey-counter { background: rgba(212,175,98,0.16); border: 1px solid rgba(212,175,98,0.45); color: #f2d38b; border-radius: 12px; padding: 8px 14px; font-weight: 900; text-align: center; }
-    .journey-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-    .journey-step { border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 10px 6px; text-align: center; font-size: 12px; font-weight: 800; color: #cbd9e8; }
+    .journey-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+    .journey-step { border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 10px 6px; text-align: center; font-size: 11.5px; font-weight: 800; color: #cbd9e8; }
     .journey-step.done { background: rgba(212,175,98,0.2); border-color: #d4af62; color: #fff; }
 
     .dash-card { background: #fff; border: 1px solid #e5ecf4; border-radius: 18px; padding: 20px; display: grid; gap: 16px; }
@@ -87,7 +87,6 @@
       position: relative; border: 1px solid #e5ecf4; border-radius: 14px; padding: 14px 16px; background: #fff;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .doc-meta { flex: 1; min-width: 0; }
     .doc-row strong { display: block; font-size: 14.5px; color: #071629; }
     .doc-row small { display: block; font-size: 12px; color: #67798c; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -116,13 +115,42 @@
     .doc-pop-item.danger { color: #c0392b; }
     .doc-pop-item.danger:hover { background: #fff2f2; }
 
-    .quick-other-form { display: grid; grid-template-columns: 1.3fr 1.2fr auto; gap: 10px; align-items: center; }
+    .other-form-row { display: grid; grid-template-columns: 1.2fr 1.2fr auto; gap: 10px; align-items: center; }
     .muted { color: #67798c; font-size: 13px; margin: 0; }
 
+    /* بطاقة العضوية */
+    .membership-wrap { display: grid; justify-items: center; gap: 16px; }
+    .membership-card {
+      width: 100%; max-width: 480px; border-radius: 22px; padding: 24px; color: #f5f1e8;
+      background:
+        radial-gradient(circle at 88% 82%, rgba(212, 175, 98, 0.35), transparent 45%),
+        linear-gradient(135deg, #071629 0%, #0e2847 58%, #163b66 100%);
+      border: 1px solid rgba(212, 175, 98, 0.45);
+      box-shadow: 0 18px 40px rgba(7, 22, 41, 0.22);
+      display: grid; gap: 22px; position: relative; overflow: hidden;
+    }
+    .membership-top { display: flex; justify-content: space-between; align-items: center; }
+    .membership-brand { font-size: 20px; font-weight: 900; letter-spacing: .5px; color: #fff; }
+    .membership-tag { font-size: 11px; font-weight: 800; color: #d4af62; border: 1px solid rgba(212,175,98,0.45); padding: 3px 10px; border-radius: 999px; }
+    .membership-name { font-size: 20px; font-weight: 900; color: #fff; text-transform: uppercase; }
+    .membership-sub { font-size: 12.5px; color: #c8dced; margin-top: 2px; }
+    .membership-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; }
+    .membership-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; }
+    .membership-meta span { display: block; color: #9eb6cc; font-size: 10.5px; }
+    .membership-meta strong { color: #f2d38b; font-size: 13px; }
+    .qr-box { background: #fff; padding: 6px; border-radius: 12px; width: 76px; height: 76px; flex-shrink: 0; }
+    .membership-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
     @media (max-width: 760px) {
-      .dash-grid-2, .quick-other-form { grid-template-columns: 1fr; }
+      .dash-grid-2, .other-form-row { grid-template-columns: 1fr; }
       .journey-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .doc-row { padding: 12px; }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #panel-membership, #panel-membership * { visibility: visible; }
+      #panel-membership { position: fixed; inset: 0; border: 0; box-shadow: none; }
+      .membership-actions { display: none !important; }
     }
   </style>
 </head>
@@ -174,6 +202,7 @@
   <div class="dash-tabs" role="tablist">
     <button class="dash-tab-btn" type="button" data-dash-tab="profile">بياناتي الشخصية</button>
     <button class="dash-tab-btn active" type="button" data-dash-tab="documents">مستنداتي</button>
+    <button class="dash-tab-btn" type="button" data-dash-tab="membership">كرت العضوية</button>
     <button class="dash-tab-btn" type="button" data-dash-tab="consultations">استشاراتي</button>
     <button class="dash-tab-btn" type="button" data-dash-tab="notes">ملاحظات الإدارة</button>
   </div>
@@ -189,7 +218,7 @@
           <p class="muted" style="color:#c8dced;">أكمل أوراقك الأساسية لتكون جاهزاً للتقديم على المنح.</p>
         </div>
         <div class="journey-counter">
-          <strong id="coreDocsCounter" style="font-size:20px;display:block;">0/5</strong>
+          <strong id="coreDocsCounter" style="font-size:20px;display:block;">0/6</strong>
           <small style="font-size:11px;">مستندات مرفوعة</small>
         </div>
       </div>
@@ -197,6 +226,7 @@
         <div class="journey-step" data-step="جواز السفر أو الهوية">الجواز</div>
         <div class="journey-step" data-step="شهادة الميلاد">الميلاد</div>
         <div class="journey-step" data-step="الشهادات وكشوف العلامات">الثانوية</div>
+        <div class="journey-step" data-step="الشهادة الكرتونية">الكرتونية</div>
         <div class="journey-step" data-step="خطاب الدافع والسيرة الذاتية">CV</div>
         <div class="journey-step" data-step="شهادة عدم محكومية">عدم محكومية</div>
       </div>
@@ -206,60 +236,78 @@
     <div class="doc-box">
       <div>
         <h3>مستنداتك الأساسية</h3>
-        <p class="muted">جدول أكثر أوراقك طلباً للمنح. من قائمة ⋮ يمكنك التحميل أو الاستبدال أو إعادة التسمية أو الحذف.</p>
+        <p class="muted">أكثر أوراقك طلباً للمنح. من قائمة ⋮ يمكنك التحميل أو الاستبدال أو إعادة التسمية أو الحذف.</p>
       </div>
       <div id="coreDocsList" class="doc-list"><p class="muted">جارٍ التحميل...</p></div>
     </div>
 
-    <!-- مستندات ثانية (إضافة سريعة) -->
-    <form id="quickOtherDocForm" class="doc-box">
-      <div>
-        <h3>مستندات ثانية</h3>
-        <p class="muted">أي وثيقة أخرى كالتأمين الطبي أو شهادة عمل أو رابط Google Drive.</p>
-      </div>
-      <div class="quick-other-form">
-        <input type="text" id="quickDocTitle" required placeholder="اسم الوثيقة (مثال: تقرير طبي)">
-        <input type="file" id="quickDocFile" accept="application/pdf,.pdf">
-        <button class="btn btn-primary" type="submit" id="quickDocBtn">+ إضافة</button>
-      </div>
-      <div class="dash-grid-2">
-        <input type="url" id="quickDocUrl" placeholder="رابط Google Drive (اختياري للاسترجاع من أي جهاز)">
-        <input type="text" id="quickDocNote" placeholder="ملاحظة مختصرة (اختياري)">
-      </div>
-      <div class="form-message" id="docMessage" role="status"></div>
-    </form>
-
-    <!-- قوّي ملفك (قابل للطي) -->
+    <!-- ملفات أخرى (قابلة للطي بالسهم) -->
     <div class="doc-box">
-      <button type="button" class="doc-box-toggle" id="toggleStrengthBox" aria-expanded="false">
+      <button type="button" class="doc-box-toggle" id="toggleOtherBox" aria-expanded="false">
         <div>
-          <h3>قوّي ملفك</h3>
-          <p class="muted">شهادات لغة، دورات، خطابات توصية، أو خطاب نية.</p>
+          <h3>ملفات أخرى</h3>
+          <p class="muted">شهادات لغة، دورات، خطابات توصية، خطاب نية، أو أي وثيقة إضافية.</p>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <span class="status-pill" id="strengthCounter">0 مرفوع</span>
-          <span class="doc-box-chevron" id="strengthChevron">⌄</span>
+          <span class="status-pill" id="otherDocsCounter">0 مرفوع</span>
+          <span class="doc-box-chevron" id="otherChevron">⌄</span>
         </div>
       </button>
 
-      <div id="strengthDocsBody" class="hidden" style="display:grid;gap:10px;padding-top:6px;">
+      <div id="otherDocsBody" class="hidden" style="display:grid;gap:10px;padding-top:6px;">
         <div class="dash-grid-2">
-          <select id="strengthCategory">
+          <select id="otherCategory">
             <option value="رسالة توصية">خطاب توصية</option>
             <option value="شهادة لغة أو دورات">شهادة لغة / دورات</option>
             <option value="خطاب نية">خطاب نية</option>
+            <option value="مستند آخر">وثيقة أخرى (تقرير طبي / عمل)</option>
           </select>
-          <input type="text" id="strengthTitle" placeholder="عنوان الشهادة أو التوصية">
+          <input type="text" id="otherTitle" placeholder="اسم الوثيقة (مثال: توصية جامعية)">
         </div>
-        <div class="quick-other-form">
-          <input type="file" id="strengthFile" accept="application/pdf,.pdf">
-          <input type="url" id="strengthUrl" placeholder="رابط Google Drive (اختياري)">
-          <button class="btn btn-gold" type="button" id="addStrengthBtn">+ رفع</button>
+        <div class="other-form-row">
+          <input type="file" id="otherFile" accept="application/pdf,.pdf">
+          <input type="url" id="otherUrl" placeholder="رابط Google Drive (اختياري)">
+          <button class="btn btn-gold" type="button" id="addOtherBtn">+ إضافة</button>
         </div>
-        <div id="extraDocsList" class="doc-list"><p class="muted">لا توجد مستندات إضافية بعد.</p></div>
+        <div class="form-message" id="docMessage" role="status"></div>
+        <div id="otherDocsList" class="doc-list"><p class="muted">لا توجد ملفات أخرى بعد.</p></div>
       </div>
     </div>
 
+  </section>
+
+  <!-- تبويب كرت العضوية -->
+  <section class="dash-card hidden" id="panel-membership">
+    <div style="text-align:center;">
+      <h2>كرت عضوية فرصتي</h2>
+      <p class="muted">بطاقة تعريف الطالب الرقمية داخل منصة FORASTI.</p>
+    </div>
+
+    <div class="membership-wrap">
+      <div class="membership-card">
+        <div class="membership-top">
+          <div class="membership-brand">FORASTI</div>
+          <span class="membership-tag">MEMBER</span>
+        </div>
+        <div>
+          <div class="membership-name" id="cardStudentName">STUDENT NAME</div>
+          <div class="membership-sub" id="cardStudentEmail">student@forasti.platform</div>
+        </div>
+        <div class="membership-bottom">
+          <div class="membership-meta">
+            <div><span>ID</span><strong id="cardStudentId">#FOR-000</strong></div>
+            <div><span>SINCE</span><strong id="cardSinceDate">2026</strong></div>
+            <div><span>STATUS</span><strong id="cardVerifyStatus">ACTIVE</strong></div>
+          </div>
+          <div class="qr-box" id="membershipQrBox" aria-label="رمز التحقق"></div>
+        </div>
+      </div>
+
+      <div class="membership-actions">
+        <button class="btn btn-primary" type="button" id="copyVerifyLinkBtn">نسخ رابط التحقق</button>
+        <button class="btn btn-gold" type="button" id="printCardBtn">طباعة / PDF</button>
+      </div>
+    </div>
   </section>
 
   <!-- تبويب بياناتي الشخصية -->
@@ -307,17 +355,16 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  // طي وفتح قسم "قوّي ملفك"
-  document.getElementById("toggleStrengthBox")?.addEventListener("click", () => {
-    const body = document.getElementById("strengthDocsBody");
-    const chevron = document.getElementById("strengthChevron");
-    const btn = document.getElementById("toggleStrengthBox");
+  document.getElementById("toggleOtherBox")?.addEventListener("click", () => {
+    const body = document.getElementById("otherDocsBody");
+    const chevron = document.getElementById("otherChevron");
+    const btn = document.getElementById("toggleOtherBox");
     if (!body) return;
     const isHidden = body.classList.toggle("hidden");
     btn?.setAttribute("aria-expanded", String(!isHidden));
     chevron?.classList.toggle("rotated", !isHidden);
   });
 </script>
-<script type="module" src="dashboard.js?v=15"></script>
+<script type="module" src="dashboard.js?v=16"></script>
 </body>
 </html>
