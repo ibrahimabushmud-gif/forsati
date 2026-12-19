@@ -5,121 +5,111 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="لوحة تحكم الطالب - منصة فرصتي">
   <meta name="theme-color" content="#071629">
-  <title>لوحة الطالب | فرصتي</title>
+  <title>ملفي الدراسي | فرصتي</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=14">
 
   <style>
+    .hidden { display: none !important; }
     body { background: #f4f7fb; color: #071629; }
-    .dash-topbar { background: #fff; border-bottom: 1px solid #e5ecf4; position: sticky; top: 0; z-index: 25; }
-    .dash-topbar-inner { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .dash-main { padding: 22px 0 90px; display: grid; gap: 16px; }
+
+    .dash-topbar { background: #fff; border-bottom: 1px solid #e5ecf4; position: sticky; top: 0; z-index: 30; }
+    .dash-topbar-inner { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .dash-main { padding: 20px 0 95px; display: grid; gap: 14px; }
+
+    .readiness-strip { background: #fff; border: 1px solid #e5ecf4; border-radius: 16px; padding: 14px 18px; display: grid; gap: 8px; }
+    .readiness-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; color: #071629; }
+    .readiness-bar { height: 8px; border-radius: 999px; background: #e8eef5; overflow: hidden; }
+    .readiness-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #d4af62, #f2d38b); transition: width .35s ease; }
 
     .student-id-card {
-      background: radial-gradient(circle at 88% 18%, rgba(212, 175, 98, 0.25), transparent 42%), linear-gradient(130deg, #071629, #102a4c 65%, #173d6b);
-      color: #f5f1e8;
-      border-radius: 20px;
-      padding: 22px;
-      border: 1px solid rgba(212, 175, 98, 0.35);
-      display: grid;
-      gap: 14px;
+      background: radial-gradient(circle at 14% 25%, rgba(212, 175, 98, 0.24), transparent 44%), linear-gradient(125deg, #071629, #0f294a 62%, #173d6b);
+      color: #f5f1e8; border-radius: 20px; padding: 22px; border: 1px solid rgba(212, 175, 98, 0.38);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
     }
-    .student-id-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .student-profile-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-
-    .avatar-wrap { position: relative; width: 78px; height: 78px; flex-shrink: 0; }
-    .avatar-img {
-      width: 78px; height: 78px; border-radius: 50%; object-fit: cover;
-      border: 2.5px solid #d4af62; background: #0d2340; display: block;
+    .student-profile-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .avatar-wrap { position: relative; width: 84px; height: 84px; flex-shrink: 0; }
+    .avatar-img, .avatar-fallback {
+      width: 84px; height: 84px; border-radius: 50%; border: 2.5px solid #d4af62; background: #0b203b;
     }
-    .avatar-fallback {
-      width: 78px; height: 78px; border-radius: 50%;
-      border: 2.5px solid #d4af62; background: #0d2340; color: #d4af62;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 26px; font-weight: 900;
-    }
+    .avatar-img { object-fit: cover; display: block; }
+    .avatar-fallback { color: #d4af62; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900; }
     .avatar-upload-btn {
-      position: absolute; bottom: -2px; left: -2px;
-      width: 30px; height: 30px; border-radius: 50%;
-      border: 1.5px solid #071629; background: #d4af62; color: #071629;
-      font-size: 14px; font-weight: 900; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
+      position: absolute; bottom: -2px; left: -2px; z-index: 5; width: 32px; height: 32px; border-radius: 50%;
+      border: 2px solid #071629; background: #d4af62; color: #071629; font-size: 14px; font-weight: 900;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .student-id-card h1 { margin: 0 0 4px; font-size: clamp(20px, 3vw, 26px); font-weight: 900; color: #fff; }
+    .student-sub { color: #d5e2ef; font-size: 13px; margin: 0 0 8px; }
+    .student-code-pill {
+      display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(212,175,98,0.35); color: #f5f1e8; padding: 5px 12px; border-radius: 10px; font-size: 12px; font-weight: 800;
     }
 
-    .student-chip { display: inline-block; background: rgba(212, 175, 98, 0.16); color: #d4af62; border: 1px solid rgba(212, 175, 98, 0.4); padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
-    .student-id-card h1 { margin: 6px 0 2px; font-size: clamp(20px, 3vw, 26px); font-weight: 900; color: #fff; }
-    .student-id-card p { margin: 0; color: #d6e2ef; font-size: 13px; }
-    .completion-box { background: rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
-    .completion-head { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: #f5f1e8; }
-    .completion-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.16); overflow: hidden; }
-    .completion-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #d4af62, #f2d38b); transition: width .35s ease; }
+    .dash-tabs { display: grid; gap: 6px; background: #fff; padding: 8px; border-radius: 16px; border: 1px solid #e5ecf4; }
+    .dash-tab-btn {
+      width: 100%; border: 1px solid transparent; background: #f9fbfe; color: #364b61;
+      padding: 12px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 800; text-align: right; cursor: pointer;
+    }
+    .dash-tab-btn.active { background: #eaf2fb; border-color: #1767b2; color: #0e3d6b; }
 
-    .stepper-card { background: #fff; border: 1px solid #e5ecf4; border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
-    .stepper-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .stepper-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-    .step-pill { border: 1px solid #dce5ef; border-radius: 12px; padding: 10px 8px; text-align: center; font-size: 12px; font-weight: 800; color: #54687d; background: #fafcff; }
-    .step-pill.done { background: #071629; color: #d4af62; border-color: #d4af62; }
-
-    .dash-tabs { display: flex; gap: 8px; flex-wrap: wrap; background: #fff; padding: 8px; border-radius: 14px; border: 1px solid #e5ecf4; }
-    .dash-tab-btn { border: 0; background: transparent; color: #54687d; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; }
-    .dash-tab-btn.active { background: #071629; color: #d4af62; }
+    .journey-card {
+      background: radial-gradient(circle at 85% 20%, rgba(212, 175, 98, 0.2), transparent 45%), linear-gradient(130deg, #071629, #102b4e);
+      color: #fff; border-radius: 18px; padding: 20px; display: grid; gap: 16px;
+    }
+    .journey-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .journey-counter { background: rgba(212,175,98,0.16); border: 1px solid rgba(212,175,98,0.45); color: #f2d38b; border-radius: 12px; padding: 8px 14px; font-weight: 900; text-align: center; }
+    .journey-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .journey-step { border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 10px 6px; text-align: center; font-size: 12px; font-weight: 800; color: #cbd9e8; }
+    .journey-step.done { background: rgba(212,175,98,0.2); border-color: #d4af62; color: #fff; }
 
     .dash-card { background: #fff; border: 1px solid #e5ecf4; border-radius: 18px; padding: 20px; display: grid; gap: 16px; }
     .dash-card h2, .dash-card h3 { margin: 0; color: #071629; font-weight: 900; }
-    .dash-card h2 { font-size: 18px; }
-    .dash-card h3 { font-size: 15.5px; }
-
     .dash-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .dash-card label { display: grid; gap: 6px; font-size: 12.5px; font-weight: 800; color: #3c5066; }
     .dash-card input, .dash-card select, .dash-card textarea {
       width: 100%; border: 1px solid #d7e2ed; border-radius: 11px; padding: 10px 12px; font-size: 13px; background: #f9fbfe; outline: 0;
     }
 
-    .doc-section-box { border: 1px solid #e6edf5; border-radius: 14px; padding: 14px; background: #fcfdff; display: grid; gap: 10px; }
-    .dash-list { display: grid; gap: 10px; }
-    .dash-item {
+    .doc-box { border: 1px solid #e6edf5; border-radius: 15px; padding: 15px; background: #fcfdff; display: grid; gap: 12px; }
+    .doc-box-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+    .doc-list { display: grid; gap: 10px; }
+    .doc-row {
       position: relative; border: 1px solid #e5ecf4; border-radius: 13px; padding: 13px 15px; background: #fff;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .dash-item strong { display: block; color: #071629; font-size: 14px; }
-    .dash-item small { display: block; color: #67798c; font-size: 12px; margin-top: 2px; }
+    .doc-row strong { display: block; font-size: 14px; color: #071629; }
+    .doc-row small { display: block; font-size: 12px; color: #67798c; margin-top: 2px; }
 
-    .doc-actions-row { display: flex; align-items: center; gap: 8px; position: relative; }
-    .menu-dots-btn {
-      width: 36px; height: 36px; border-radius: 10px; border: 1px solid #d7e2ed;
-      background: #f8fbfe; color: #071629; font-size: 18px; font-weight: 900;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; line-height: 1;
-    }
-    .menu-dots-btn:hover { border-color: #d4af62; background: #fff9ec; }
-
-    .doc-menu-popover {
-      position: absolute; top: 42px; left: 0; min-width: 175px;
-      background: #fff; border: 1px solid #dce5ef; border-radius: 12px;
-      box-shadow: 0 12px 28px rgba(7, 22, 41, 0.14);
-      padding: 6px; display: none; flex-direction: column; gap: 2px; z-index: 40;
-    }
-    .doc-menu-popover.open { display: flex; }
-    .doc-menu-item {
-      width: 100%; border: 0; background: transparent; text-align: right;
-      padding: 9px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 800;
-      color: #071629; cursor: pointer; text-decoration: none; display: block;
-    }
-    .doc-menu-item:hover { background: #f4f7fb; }
-    .doc-menu-item.danger { color: #c0392b; }
-    .doc-menu-item.danger:hover { background: #fff2f2; }
-
-    .status-pill { background: #fff6e0; color: #9c680c; border: 1px solid #efd28c; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+    .doc-controls { display: flex; align-items: center; gap: 8px; position: relative; }
+    .status-pill { background: #fff6e0; color: #9c680c; border: 1px solid #efd28c; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
     .status-pill.done { background: #e8f8ef; color: #16834a; border-color: #a8e6c3; }
+
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid #d7e2ed; background: #f8fbfe;
+      color: #071629; font-size: 16px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .doc-popover {
+      position: absolute; top: 42px; left: 0; min-width: 185px; background: #fff; border: 1px solid #dce5ef;
+      border-radius: 12px; box-shadow: 0 14px 30px rgba(7,22,41,0.16); padding: 6px; display: none; flex-direction: column; gap: 2px; z-index: 60;
+    }
+    .doc-popover.open { display: flex; }
+    .doc-pop-item {
+      width: 100%; border: 0; background: transparent; text-align: right; padding: 9px 12px;
+      border-radius: 8px; font-size: 12.5px; font-weight: 800; color: #071629; cursor: pointer; text-decoration: none; display: block;
+    }
+    .doc-pop-item:hover { background: #f3f7fb; }
+    .doc-pop-item.danger { color: #c0392b; }
+
+    .quick-other-form { display: grid; grid-template-columns: 1.2fr 1.2fr auto; gap: 10px; align-items: center; }
     .muted { color: #67798c; font-size: 13px; margin: 0; }
-    .doc-note-hint { font-size: 12px; color: #4c6278; background: #f4f7fb; border-right: 3px solid #d4af62; padding: 8px 12px; border-radius: 8px; }
 
     @media (max-width: 760px) {
-      .dash-grid-2 { grid-template-columns: 1fr; }
-      .stepper-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .dash-card, .student-id-card { padding: 16px; }
+      .dash-grid-2, .quick-other-form { grid-template-columns: 1fr; }
+      .journey-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -132,78 +122,140 @@
       <span>فُرصتي<small>ملفي الدراسي</small></span>
     </a>
     <div class="nav-actions">
-      <a class="btn btn-outline" href="index.html">الموقع الرئيسي</a>
-      <button class="btn btn-outline" id="logoutBtn" type="button">تسجيل الخروج</button>
+      <a class="btn btn-outline" href="index.html">الموقع</a>
+      <button class="btn btn-outline" id="logoutBtn" type="button">خروج</button>
     </div>
   </div>
 </header>
 
 <main class="container dash-main">
 
-  <!-- بطاقة الطالب والجاهزية + صورة شخصية -->
-  <section class="student-id-card">
-    <div class="student-id-top">
-      <div class="student-profile-head">
-        <div class="avatar-wrap">
-          <img id="studentAvatarImg" class="avatar-img hidden" alt="الصورة الشخصية للطالب">
-          <div id="studentAvatarFallback" class="avatar-fallback">ف</div>
-          <button type="button" class="avatar-upload-btn" id="avatarUploadBtn" title="تغيير الصورة الشخصية">📷</button>
-          <input type="file" id="avatarFileInput" accept="image/png,image/jpeg,image/webp" class="hidden">
-        </div>
-        <div>
-          <span class="student-chip" id="studentCodeBadge">معرّف الطالب #FORASTI</span>
-          <h1 id="studentGreeting">مرحباً بك في فرصتي</h1>
-          <p id="studentMeta">تابع بياناتك، مستنداتك، واستشاراتك من مكان واحد.</p>
-        </div>
-      </div>
-      <a class="btn btn-gold" href="index.html#scholarships">تصفح المنح ←</a>
+  <!-- نسبة الجاهزية -->
+  <section class="readiness-strip">
+    <div class="readiness-head">
+      <span id="completionLabel">جاهزية الملف الدراسي</span>
+      <span id="completionPercent">0%</span>
     </div>
-
-    <div class="completion-box">
-      <div class="completion-head">
-        <span id="completionLabel">جاهزية الملف الدراسي للتقديم</span>
-        <span id="completionPercent">0%</span>
-      </div>
-      <div class="completion-bar">
-        <div class="completion-fill" id="completionBarFill"></div>
-      </div>
-    </div>
+    <div class="readiness-bar"><div class="readiness-fill" id="completionBarFill"></div></div>
   </section>
 
-  <!-- شريط رحلة المستندات الأساسية -->
-  <section class="stepper-card">
-    <div class="stepper-top">
-      <strong>رحلة مستنداتك الأساسية</strong>
-      <span class="status-pill" id="coreDocsCounter">0 / 5 مستندات أساسية</span>
+  <!-- بطاقة الطالب + الصورة الشخصية -->
+  <section class="student-id-card">
+    <div class="student-profile-head">
+      <div class="avatar-wrap">
+        <img id="studentAvatarImg" class="avatar-img hidden" alt="صورة الطالب">
+        <div id="studentAvatarFallback" class="avatar-fallback">ف</div>
+        <button type="button" class="avatar-upload-btn" id="avatarUploadBtn" title="رفع صورة شخصية">📷</button>
+        <input type="file" id="avatarFileInput" accept="image/png,image/jpeg,image/webp" class="hidden">
+      </div>
+      <div>
+        <h1 id="studentGreeting">مرحباً بك في فرصتي</h1>
+        <p class="student-sub" id="studentMeta">طالب • غزة</p>
+        <span class="student-code-pill" id="studentCodeBadge">معرّف الطالب #FORASTI</span>
+      </div>
     </div>
-    <div class="stepper-steps" id="coreDocsStepper">
-      <div class="step-pill" data-step="جواز السفر أو الهوية">الجواز / الهوية</div>
-      <div class="step-pill" data-step="شهادة الميلاد">شهادة الميلاد</div>
-      <div class="step-pill" data-step="الشهادات وكشوف العلامات">الثانوية / الدرجات</div>
-      <div class="step-pill" data-step="خطاب الدافع والسيرة الذاتية">CV / خطاب الدافع</div>
-      <div class="step-pill" data-step="شهادة عدم محكومية">عدم محكومية</div>
-    </div>
+    <a class="btn btn-gold" href="index.html#scholarships">تصفح المنح ←</a>
   </section>
 
   <!-- التبويبات -->
   <div class="dash-tabs" role="tablist">
-    <button class="dash-tab-btn active" type="button" data-dash-tab="profile">بياناتي الشخصية</button>
-    <button class="dash-tab-btn" type="button" data-dash-tab="documents">مستنداتي (PDF)</button>
+    <button class="dash-tab-btn" type="button" data-dash-tab="profile">بياناتي الشخصية</button>
+    <button class="dash-tab-btn active" type="button" data-dash-tab="documents">مستنداتي</button>
     <button class="dash-tab-btn" type="button" data-dash-tab="consultations">استشاراتي</button>
     <button class="dash-tab-btn" type="button" data-dash-tab="notes">ملاحظات الإدارة</button>
   </div>
 
-  <!-- بياناتي الشخصية -->
-  <section class="dash-card" id="panel-profile">
+  <!-- تبويب مستنداتي -->
+  <section class="dash-card" id="panel-documents">
+
+    <!-- رحلة المستندات -->
+    <div class="journey-card">
+      <div class="journey-top">
+        <div>
+          <h2 style="color:#fff;">رحلة مستنداتك الأساسية</h2>
+          <p class="muted" style="color:#c8dced;">أكمل أوراقك الأساسية لتكون جاهزاً للتقديم على المنح.</p>
+        </div>
+        <div class="journey-counter">
+          <strong id="coreDocsCounter" style="font-size:20px;display:block;">0/5</strong>
+          <small style="font-size:11px;">مستندات مرفوعة</small>
+        </div>
+      </div>
+      <div class="journey-steps" id="coreDocsStepper">
+        <div class="journey-step" data-step="جواز السفر أو الهوية">الجواز</div>
+        <div class="journey-step" data-step="شهادة الميلاد">الميلاد</div>
+        <div class="journey-step" data-step="الشهادات وكشوف العلامات">الثانوية</div>
+        <div class="journey-step" data-step="خطاب الدافع والسيرة الذاتية">CV</div>
+        <div class="journey-step" data-step="شهادة عدم محكومية">عدم محكومية</div>
+      </div>
+    </div>
+
+    <!-- مستنداتك الأساسية -->
+    <div class="doc-box">
+      <div>
+        <h3>مستنداتك الأساسية</h3>
+        <p class="muted">أضف PDF أو رابط Google Drive، ومن قائمة ⋮ يمكنك التحميل أو الاستبدال أو إعادة التسمية أو الحذف.</p>
+      </div>
+      <div id="coreDocsList" class="doc-list"><p class="muted">جارٍ التحميل...</p></div>
+    </div>
+
+    <!-- مستندات ثانية (إضافة سريعة) -->
+    <form id="quickOtherDocForm" class="doc-box">
+      <div>
+        <h3>مستندات ثانية</h3>
+        <p class="muted">أي وثيقة أخرى كالتأمين الطبي أو شهادة عمل أو رابط سحابي.</p>
+      </div>
+      <div class="quick-other-form">
+        <input type="text" id="quickDocTitle" required placeholder="اسم الوثيقة (مثال: تقرير طبي)">
+        <input type="file" id="quickDocFile" accept="application/pdf,.pdf">
+        <button class="btn btn-primary" type="submit" id="quickDocBtn">+ إضافة</button>
+      </div>
+      <div class="dash-grid-2">
+        <input type="url" id="quickDocUrl" placeholder="رابط Google Drive (اختياري للاسترجاع من أي جهاز)">
+        <input type="text" id="quickDocNote" placeholder="ملاحظة مختصرة (اختياري)">
+      </div>
+      <div class="form-message" id="docMessage" role="status"></div>
+    </form>
+
+    <!-- قوّي ملفك -->
+    <div class="doc-box">
+      <div class="doc-box-head" id="toggleStrengthBox">
+        <div>
+          <h3>قوّي ملفك</h3>
+          <p class="muted">شهادات لغة، دورات، خطابات توصية، أو خطاب نية.</p>
+        </div>
+        <span class="status-pill" id="strengthCounter">0 مرفوع</span>
+      </div>
+      <div id="strengthDocsBody" style="display:grid;gap:10px;">
+        <div class="dash-grid-2">
+          <select id="strengthCategory">
+            <option value="رسالة توصية">خطاب توصية</option>
+            <option value="شهادة لغة أو دورات">شهادة لغة / دورات</option>
+            <option value="خطاب نية">خطاب نية</option>
+          </select>
+          <input type="text" id="strengthTitle" placeholder="عنوان الشهادة أو التوصية">
+        </div>
+        <div class="quick-other-form">
+          <input type="file" id="strengthFile" accept="application/pdf,.pdf">
+          <input type="url" id="strengthUrl" placeholder="رابط Google Drive (اختياري)">
+          <button class="btn btn-gold" type="button" id="addStrengthBtn">+ رفع</button>
+        </div>
+        <div id="extraDocsList" class="doc-list"><p class="muted">لا توجد مستندات إضافية بعد.</p></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- تبويب بياناتي الشخصية -->
+  <section class="dash-card hidden" id="panel-profile">
     <h2>البيانات الشخصية والأكاديمية</h2>
     <form id="profileForm" style="display:grid;gap:14px;">
       <div class="dash-grid-2">
-        <label>الاسم الكامل<input type="text" id="profileName" required placeholder="الاسم الكامل"></label>
+        <label>الاسم الكامل<input type="text" id="profileName" required></label>
         <label>البريد الإلكتروني<input type="email" id="profileEmail" readonly></label>
-        <label>رقم واتساب<input type="tel" id="profileWhatsapp" placeholder="+970xxxxxxxxx"></label>
-        <label>الدولة المفضلة للدراسة<input type="text" id="profileCountry" placeholder="مثال: تركيا، ألمانيا"></label>
+        <label>رقم واتساب<input type="tel" id="profileWhatsapp"></label>
+        <label>الدولة المفضلة<input type="text" id="profileCountry"></label>
         <label>
-          المرحلة الدراسية المستهدفة
+          المرحلة الدراسية
           <select id="profileEducation">
             <option value="">اختر المرحلة</option>
             <option>ثانوية عامة</option>
@@ -213,77 +265,29 @@
             <option>دبلوم / تدريب</option>
           </select>
         </label>
-        <label>التخصص الدراسي المطلوب<input type="text" id="profileMajor" placeholder="مثال: تكنولوجيا المعلومات"></label>
+        <label>التخصص<input type="text" id="profileMajor"></label>
       </div>
       <div><button class="btn btn-primary" type="submit">حفظ التغييرات</button></div>
       <div class="form-message" id="profileMessage" role="status"></div>
     </form>
   </section>
 
-  <!-- مستنداتي PDF -->
-  <section class="dash-card hidden" id="panel-documents">
-    <h2>ملفاتي ومستنداتي الأكاديمية (PDF)</h2>
-    <div class="doc-note-hint">
-      للاسترجاع والتنزيل من <strong>أي جهاز أو متصفح</strong>، أضف رابط <strong>Google Drive</strong> مع الملف؛ والملفات الصغيرة المرفوعة من هذا المتصفح تتوفر أيضاً للمعاينة والتنزيل السريع من قائمة <strong>⋮</strong>.
-    </div>
-
-    <form id="studentDocForm" class="doc-section-box">
-      <h3>إضافة أو تحديث مستند</h3>
-      <div class="dash-grid-2">
-        <label>
-          نوع المستند
-          <select id="docCategory" required>
-            <option value="">اختر نوع المستند</option>
-            <option value="جواز السفر أو الهوية">جواز السفر أو الهوية (أساسي)</option>
-            <option value="شهادة الميلاد">شهادة الميلاد (أساسي)</option>
-            <option value="الشهادات وكشوف العلامات">الشهادات وكشوف العلامات (أساسي)</option>
-            <option value="خطاب الدافع والسيرة الذاتية">خطاب الدافع / CV (أساسي)</option>
-            <option value="شهادة عدم محكومية">شهادة عدم محكومية (أساسي)</option>
-            <option value="رسالة توصية">رسالة توصية — قوّي ملفك</option>
-            <option value="شهادة لغة أو دورات">شهادة لغة أو دورات — قوّي ملفك</option>
-            <option value="مستند آخر">مستند إضافي آخر</option>
-          </select>
-        </label>
-        <label>عنوان المستند<input type="text" id="docTitle" maxlength="120" required placeholder="مثال: جواز السفر - PDF"></label>
-      </div>
-
-      <div class="dash-grid-2">
-        <label>ملف PDF من جهازك<input type="file" id="docPdfFile" accept="application/pdf,.pdf"></label>
-        <label>رابط مباشر (Google Drive / سحابي)<input type="url" id="docExternalUrl" placeholder="https://drive.google.com/..."></label>
-      </div>
-
-      <label>ملاحظة (اختياري)<input type="text" id="docNote" maxlength="200" placeholder="مثال: مترجم ومصدق"></label>
-
-      <div><button class="btn btn-gold" type="submit" id="saveDocBtn">+ حفظ المستند في ملفي</button></div>
-      <div class="form-message" id="docMessage" role="status"></div>
-    </form>
-
-    <div class="doc-section-box">
-      <h3>مستنداتك الأساسية</h3>
-      <div id="coreDocsList" class="dash-list"><p class="muted">جارٍ تحميل المستندات الأساسية...</p></div>
-    </div>
-
-    <div class="doc-section-box">
-      <h3>قوّي ملفك ومستندات إضافية</h3>
-      <div id="extraDocsList" class="dash-list"><p class="muted">لا توجد مستندات إضافية بعد.</p></div>
-    </div>
-  </section>
-
-  <!-- استشاراتي -->
+  <!-- تبويب استشاراتي -->
   <section class="dash-card hidden" id="panel-consultations">
     <h2>طلبات الاستشارات الخاصة بي</h2>
-    <div id="consultationsList" class="dash-list"><p class="muted">جارٍ تحميل الاستشارات...</p></div>
+    <div id="consultationsList" class="doc-list"><p class="muted">جارٍ التحميل...</p></div>
   </section>
 
-  <!-- ملاحظات الإدارة -->
+  <!-- تبويب ملاحظات الإدارة -->
   <section class="dash-card hidden" id="panel-notes">
     <h2>ملاحظات وتوجيهات الإدارة</h2>
-    <div id="adminNotesBox" class="dash-list"><p class="muted">لا توجد ملاحظات إضافية مسجلة على حسابك حالياً.</p></div>
+    <div id="adminNotesBox" class="doc-list"><p class="muted">لا توجد ملاحظات إضافية حالياً.</p></div>
   </section>
 
 </main>
 
+<input type="file" id="replaceDocFileInput" accept="application/pdf,.pdf" class="hidden">
 <div class="toast" id="toast"></div>
-<script type="module" src="dashboard.js?v=12"></script>
+<script type="module" src="dashboard.js?v=14"></script>
 </body>
 </html>
