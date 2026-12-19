@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 
   <style>
     .hidden { display: none !important; }
@@ -74,42 +74,55 @@
       width: 100%; border: 1px solid #d7e2ed; border-radius: 11px; padding: 10px 12px; font-size: 13px; background: #f9fbfe; outline: 0;
     }
 
-    .doc-box { border: 1px solid #e6edf5; border-radius: 15px; padding: 15px; background: #fcfdff; display: grid; gap: 12px; }
-    .doc-box-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+    .doc-box { border: 1px solid #e6edf5; border-radius: 16px; padding: 16px; background: #fcfdff; display: grid; gap: 12px; }
+    .doc-box-toggle {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      width: 100%; background: transparent; border: 0; padding: 0; text-align: right; cursor: pointer;
+    }
+    .doc-box-chevron { font-size: 18px; font-weight: 900; color: #071629; transition: transform .2s ease; }
+    .doc-box-chevron.rotated { transform: rotate(180deg); }
+
     .doc-list { display: grid; gap: 10px; }
     .doc-row {
-      position: relative; border: 1px solid #e5ecf4; border-radius: 13px; padding: 13px 15px; background: #fff;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      position: relative; border: 1px solid #e5ecf4; border-radius: 14px; padding: 14px 16px; background: #fff;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .doc-row strong { display: block; font-size: 14px; color: #071629; }
-    .doc-row small { display: block; font-size: 12px; color: #67798c; margin-top: 2px; }
+    .doc-meta { flex: 1; min-width: 0; }
+    .doc-row strong { display: block; font-size: 14.5px; color: #071629; }
+    .doc-row small { display: block; font-size: 12px; color: #67798c; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .doc-controls { display: flex; align-items: center; gap: 8px; position: relative; }
-    .status-pill { background: #fff6e0; color: #9c680c; border: 1px solid #efd28c; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+    .doc-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; position: relative; }
+    .status-pill { background: #fff6e0; color: #9c680c; border: 1px solid #efd28c; padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
     .status-pill.done { background: #e8f8ef; color: #16834a; border-color: #a8e6c3; }
 
     .icon-btn {
-      width: 34px; height: 34px; border-radius: 10px; border: 1px solid #d7e2ed; background: #f8fbfe;
-      color: #071629; font-size: 16px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 10px; border: 1px solid #d7e2ed; background: #f8fbfe;
+      color: #071629; font-size: 17px; font-weight: 900; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; line-height: 1;
     }
+    .icon-btn:hover { border-color: #d4af62; background: #fff9ec; }
+
     .doc-popover {
-      position: absolute; top: 42px; left: 0; min-width: 185px; background: #fff; border: 1px solid #dce5ef;
-      border-radius: 12px; box-shadow: 0 14px 30px rgba(7,22,41,0.16); padding: 6px; display: none; flex-direction: column; gap: 2px; z-index: 60;
+      position: absolute; top: 44px; left: 0; min-width: 190px; background: #fff; border: 1px solid #dce5ef;
+      border-radius: 13px; box-shadow: 0 16px 34px rgba(7,22,41,0.18); padding: 6px;
+      display: none; flex-direction: column; gap: 2px; z-index: 80;
     }
     .doc-popover.open { display: flex; }
     .doc-pop-item {
-      width: 100%; border: 0; background: transparent; text-align: right; padding: 9px 12px;
-      border-radius: 8px; font-size: 12.5px; font-weight: 800; color: #071629; cursor: pointer; text-decoration: none; display: block;
+      width: 100%; border: 0; background: transparent; text-align: right; padding: 10px 12px;
+      border-radius: 9px; font-size: 13px; font-weight: 800; color: #071629; cursor: pointer; text-decoration: none; display: block;
     }
     .doc-pop-item:hover { background: #f3f7fb; }
     .doc-pop-item.danger { color: #c0392b; }
+    .doc-pop-item.danger:hover { background: #fff2f2; }
 
-    .quick-other-form { display: grid; grid-template-columns: 1.2fr 1.2fr auto; gap: 10px; align-items: center; }
+    .quick-other-form { display: grid; grid-template-columns: 1.3fr 1.2fr auto; gap: 10px; align-items: center; }
     .muted { color: #67798c; font-size: 13px; margin: 0; }
 
     @media (max-width: 760px) {
       .dash-grid-2, .quick-other-form { grid-template-columns: 1fr; }
       .journey-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .doc-row { padding: 12px; }
     }
   </style>
 </head>
@@ -193,7 +206,7 @@
     <div class="doc-box">
       <div>
         <h3>مستنداتك الأساسية</h3>
-        <p class="muted">أضف PDF أو رابط Google Drive، ومن قائمة ⋮ يمكنك التحميل أو الاستبدال أو إعادة التسمية أو الحذف.</p>
+        <p class="muted">جدول أكثر أوراقك طلباً للمنح. من قائمة ⋮ يمكنك التحميل أو الاستبدال أو إعادة التسمية أو الحذف.</p>
       </div>
       <div id="coreDocsList" class="doc-list"><p class="muted">جارٍ التحميل...</p></div>
     </div>
@@ -202,7 +215,7 @@
     <form id="quickOtherDocForm" class="doc-box">
       <div>
         <h3>مستندات ثانية</h3>
-        <p class="muted">أي وثيقة أخرى كالتأمين الطبي أو شهادة عمل أو رابط سحابي.</p>
+        <p class="muted">أي وثيقة أخرى كالتأمين الطبي أو شهادة عمل أو رابط Google Drive.</p>
       </div>
       <div class="quick-other-form">
         <input type="text" id="quickDocTitle" required placeholder="اسم الوثيقة (مثال: تقرير طبي)">
@@ -216,16 +229,20 @@
       <div class="form-message" id="docMessage" role="status"></div>
     </form>
 
-    <!-- قوّي ملفك -->
+    <!-- قوّي ملفك (قابل للطي) -->
     <div class="doc-box">
-      <div class="doc-box-head" id="toggleStrengthBox">
+      <button type="button" class="doc-box-toggle" id="toggleStrengthBox" aria-expanded="false">
         <div>
           <h3>قوّي ملفك</h3>
           <p class="muted">شهادات لغة، دورات، خطابات توصية، أو خطاب نية.</p>
         </div>
-        <span class="status-pill" id="strengthCounter">0 مرفوع</span>
-      </div>
-      <div id="strengthDocsBody" style="display:grid;gap:10px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="status-pill" id="strengthCounter">0 مرفوع</span>
+          <span class="doc-box-chevron" id="strengthChevron">⌄</span>
+        </div>
+      </button>
+
+      <div id="strengthDocsBody" class="hidden" style="display:grid;gap:10px;padding-top:6px;">
         <div class="dash-grid-2">
           <select id="strengthCategory">
             <option value="رسالة توصية">خطاب توصية</option>
@@ -288,6 +305,19 @@
 
 <input type="file" id="replaceDocFileInput" accept="application/pdf,.pdf" class="hidden">
 <div class="toast" id="toast"></div>
-<script type="module" src="dashboard.js?v=14"></script>
+
+<script>
+  // طي وفتح قسم "قوّي ملفك"
+  document.getElementById("toggleStrengthBox")?.addEventListener("click", () => {
+    const body = document.getElementById("strengthDocsBody");
+    const chevron = document.getElementById("strengthChevron");
+    const btn = document.getElementById("toggleStrengthBox");
+    if (!body) return;
+    const isHidden = body.classList.toggle("hidden");
+    btn?.setAttribute("aria-expanded", String(!isHidden));
+    chevron?.classList.toggle("rotated", !isHidden);
+  });
+</script>
+<script type="module" src="dashboard.js?v=15"></script>
 </body>
 </html>
