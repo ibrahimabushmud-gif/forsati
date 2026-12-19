@@ -4,223 +4,87 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="لوحة تحكم الطالب - منصة فرصتي">
-  <meta name="theme-color" content="#0e2442">
+  <meta name="theme-color" content="#071629">
   <title>لوحة الطالب | فرصتي</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 
   <style>
-    body {
-      background: #f4f8fc;
-    }
+    body { background: #f4f7fb; color: #071629; }
+    .dash-topbar { background: #fff; border-bottom: 1px solid #e5ecf4; position: sticky; top: 0; z-index: 25; }
+    .dash-topbar-inner { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .dash-main { padding: 22px 0 90px; display: grid; gap: 16px; }
 
-    .dash-topbar {
-      background: #fff;
-      border-bottom: 1px solid #e6edf4;
-      position: sticky;
-      top: 0;
-      z-index: 25;
-    }
-
-    .dash-topbar-inner {
-      min-height: 76px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .dash-main {
-      padding: 28px 0 90px;
-      display: grid;
-      gap: 20px;
-    }
-
-    .dash-hero {
-      background:
-        radial-gradient(circle at 85% 20%, rgba(239, 185, 60, 0.22), transparent 42%),
-        linear-gradient(125deg, #08172c, #0f294a 60%, #153c6b);
-      color: #fff;
+    .student-id-card {
+      background: radial-gradient(circle at 88% 18%, rgba(212, 175, 98, 0.25), transparent 42%), linear-gradient(130deg, #071629, #102a4c 65%, #173d6b);
+      color: #f5f1e8;
       border-radius: 20px;
-      padding: 26px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      flex-wrap: wrap;
-      border: 1px solid rgba(239, 185, 60, 0.28);
-    }
-
-    .dash-badge {
-      display: inline-block;
-      background: rgba(239, 185, 60, 0.16);
-      color: #efb93c;
-      border: 1px solid rgba(239, 185, 60, 0.35);
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 800;
-    }
-
-    .dash-hero h1 {
-      margin: 8px 0 4px;
-      font-size: clamp(22px, 3vw, 28px);
-      font-weight: 900;
-    }
-
-    .dash-hero p {
-      margin: 0;
-      color: #c8dced;
-      font-size: 13.5px;
-    }
-
-    .dash-tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      background: #fff;
-      padding: 10px;
-      border-radius: 14px;
-      border: 1px solid #e6edf4;
-    }
-
-    .dash-tab-btn {
-      border: 0;
-      background: transparent;
-      color: #55687b;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 800;
-    }
-
-    .dash-tab-btn.active {
-      background: linear-gradient(135deg, #0e2442, #1767b2);
-      color: #fff;
-    }
-
-    .dash-card {
-      background: #fff;
-      border: 1px solid #e6edf4;
-      border-radius: 18px;
-      padding: 24px;
+      padding: 22px;
+      border: 1px solid rgba(212, 175, 98, 0.35);
       display: grid;
-      gap: 16px;
-    }
-
-    .dash-card h2 {
-      margin: 0;
-      font-size: 19px;
-      font-weight: 900;
-      color: #0e2442;
-    }
-
-    .dash-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
     }
+    .student-id-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .student-chip { display: inline-block; background: rgba(212, 175, 98, 0.16); color: #d4af62; border: 1px solid rgba(212, 175, 98, 0.4); padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+    .student-id-card h1 { margin: 6px 0 2px; font-size: clamp(20px, 3vw, 26px); font-weight: 900; color: #fff; }
+    .student-id-card p { margin: 0; color: #d6e2ef; font-size: 13px; }
+    .completion-box { background: rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
+    .completion-head { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: #f5f1e8; }
+    .completion-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.16); overflow: hidden; }
+    .completion-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #d4af62, #f2d38b); transition: width .35s ease; }
 
-    .dash-card label {
-      display: grid;
-      gap: 6px;
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #465a70;
+    .stepper-card { background: #fff; border: 1px solid #e5ecf4; border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
+    .stepper-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .stepper-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .step-pill { border: 1px solid #dce5ef; border-radius: 12px; padding: 10px 8px; text-align: center; font-size: 12px; font-weight: 800; color: #54687d; background: #fafcff; }
+    .step-pill.done { background: #071629; color: #d4af62; border-color: #d4af62; }
+
+    .dash-tabs { display: flex; gap: 8px; flex-wrap: wrap; background: #fff; padding: 8px; border-radius: 14px; border: 1px solid #e5ecf4; }
+    .dash-tab-btn { border: 0; background: transparent; color: #54687d; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .dash-tab-btn.active { background: #071629; color: #d4af62; }
+
+    .dash-card { background: #fff; border: 1px solid #e5ecf4; border-radius: 18px; padding: 20px; display: grid; gap: 16px; }
+    .dash-card h2, .dash-card h3 { margin: 0; color: #071629; font-weight: 900; }
+    .dash-card h2 { font-size: 18px; }
+    .dash-card h3 { font-size: 15.5px; }
+
+    .dash-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .dash-card label { display: grid; gap: 6px; font-size: 12.5px; font-weight: 800; color: #3c5066; }
+    .dash-card input, .dash-card select, .dash-card textarea {
+      width: 100%; border: 1px solid #d7e2ed; border-radius: 11px; padding: 10px 12px; font-size: 13px; background: #f9fbfe; outline: 0;
     }
 
-    .dash-card input,
-    .dash-card select,
-    .dash-card textarea {
-      width: 100%;
-      border: 1px solid #dce5ee;
-      border-radius: 11px;
-      padding: 10px 12px;
-      font-size: 13px;
-      background: #f8fbfe;
-      outline: 0;
-    }
+    .doc-section-box { border: 1px solid #e6edf5; border-radius: 14px; padding: 14px; background: #fcfdff; display: grid; gap: 10px; }
+    .dash-list { display: grid; gap: 10px; }
+    .dash-item { border: 1px solid #e5ecf4; border-radius: 13px; padding: 13px 15px; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .dash-item strong { display: block; color: #071629; font-size: 14px; }
+    .dash-item small { display: block; color: #67798c; font-size: 12px; margin-top: 2px; }
 
-    .dash-list {
-      display: grid;
-      gap: 12px;
-    }
-
-    .dash-item {
-      border: 1px solid #e6edf4;
-      border-radius: 13px;
-      padding: 14px 16px;
-      background: #fafcff;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .dash-item strong {
-      display: block;
-      color: #0e2442;
-      font-size: 14.5px;
-    }
-
-    .dash-item small {
-      display: block;
-      color: #718096;
-      font-size: 12.5px;
-      margin-top: 2px;
-    }
-
-    .status-pill {
-      background: #fff6e0;
-      color: #b7791f;
-      border: 1px solid #f3d58d;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 800;
-    }
-
-    .status-pill.done {
-      background: #e8f8ef;
-      color: #16834a;
-      border-color: #a8e6c3;
-    }
-
-    .muted {
-      color: #718096;
-      font-size: 13px;
-      margin: 0;
-    }
+    .status-pill { background: #fff6e0; color: #9c680c; border: 1px solid #efd28c; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+    .status-pill.done { background: #e8f8ef; color: #16834a; border-color: #a8e6c3; }
+    .muted { color: #67798c; font-size: 13px; margin: 0; }
+    .doc-note-hint { font-size: 12px; color: #4c6278; background: #f4f7fb; border-right: 3px solid #d4af62; padding: 8px 12px; border-radius: 8px; }
 
     @media (max-width: 760px) {
-      .dash-grid-2 {
-        grid-template-columns: 1fr;
-      }
-
-      .dash-card,
-      .dash-hero {
-        padding: 18px 16px;
-      }
+      .dash-grid-2 { grid-template-columns: 1fr; }
+      .stepper-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dash-card, .student-id-card { padding: 16px; }
     }
   </style>
 </head>
-
 <body>
 
 <header class="dash-topbar">
   <div class="container dash-topbar-inner">
     <a class="brand" href="index.html">
       <span class="brand-mark">ف</span>
-      <span>فُرصتي<small>لوحة الطالب</small></span>
+      <span>فُرصتي<small>ملفي الدراسي</small></span>
     </a>
-
     <div class="nav-actions">
-      <a class="btn btn-outline" href="index.html">العودة للموقع</a>
+      <a class="btn btn-outline" href="index.html">الموقع الرئيسي</a>
       <button class="btn btn-outline" id="logoutBtn" type="button">تسجيل الخروج</button>
     </div>
   </div>
@@ -228,47 +92,60 @@
 
 <main class="container dash-main">
 
-  <section class="dash-hero">
-    <div>
-      <span class="dash-badge">لوحة تحكم الطالب</span>
-      <h1 id="studentGreeting">مرحباً بك في فرصتي</h1>
-      <p id="studentMeta">تابع ملفك الأكاديمي، استشاراتك، وملاحظات الإدارة من مكان واحد.</p>
+  <!-- بطاقة الطالب والجاهزية -->
+  <section class="student-id-card">
+    <div class="student-id-top">
+      <div>
+        <span class="student-chip" id="studentCodeBadge">معرّف الطالب #FORASTI</span>
+        <h1 id="studentGreeting">مرحباً بك في فرصتي</h1>
+        <p id="studentMeta">تابع بياناتك، مستنداتك، واستشاراتك من مكان واحد.</p>
+      </div>
+      <a class="btn btn-gold" href="index.html#scholarships">تصفح المنح ←</a>
     </div>
-    <a class="btn btn-gold" href="index.html#scholarships">تصفح المنح المتاحة ←</a>
+
+    <div class="completion-box">
+      <div class="completion-head">
+        <span id="completionLabel">جاهزية الملف الدراسي للتقديم</span>
+        <span id="completionPercent">0%</span>
+      </div>
+      <div class="completion-bar">
+        <div class="completion-fill" id="completionBarFill"></div>
+      </div>
+    </div>
   </section>
 
+  <!-- شريط رحلة المستندات الأساسية -->
+  <section class="stepper-card">
+    <div class="stepper-top">
+      <strong>رحلة مستنداتك الأساسية</strong>
+      <span class="status-pill" id="coreDocsCounter">0 / 5 مستندات أساسية</span>
+    </div>
+    <div class="stepper-steps" id="coreDocsStepper">
+      <div class="step-pill" data-step="جواز السفر أو الهوية">الجواز / الهوية</div>
+      <div class="step-pill" data-step="شهادة الميلاد">شهادة الميلاد</div>
+      <div class="step-pill" data-step="الشهادات وكشوف العلامات">الثانوية / الدرجات</div>
+      <div class="step-pill" data-step="خطاب الدافع والسيرة الذاتية">CV / خطاب الدافع</div>
+      <div class="step-pill" data-step="شهادة عدم محكومية">عدم محكومية</div>
+    </div>
+  </section>
+
+  <!-- التبويبات -->
   <div class="dash-tabs" role="tablist">
-    <button class="dash-tab-btn active" type="button" data-dash-tab="profile">ملفي الشخصي والأكاديمي</button>
-    <button class="dash-tab-btn" type="button" data-dash-tab="documents">ملفاتي ومستنداتي (PDF)</button>
+    <button class="dash-tab-btn active" type="button" data-dash-tab="profile">بياناتي الشخصية</button>
+    <button class="dash-tab-btn" type="button" data-dash-tab="documents">مستنداتي (PDF)</button>
     <button class="dash-tab-btn" type="button" data-dash-tab="consultations">استشاراتي</button>
     <button class="dash-tab-btn" type="button" data-dash-tab="notes">ملاحظات الإدارة</button>
   </div>
 
-  <!-- تبويب الملف الشخصي -->
+  <!-- بياناتي الشخصية -->
   <section class="dash-card" id="panel-profile">
     <h2>البيانات الشخصية والأكاديمية</h2>
     <form id="profileForm" style="display:grid;gap:14px;">
       <div class="dash-grid-2">
-        <label>
-          الاسم الكامل
-          <input type="text" id="profileName" required placeholder="اكتب اسمك الكامل">
-        </label>
-
-        <label>
-          البريد الإلكتروني
-          <input type="email" id="profileEmail" readonly>
-        </label>
-
-        <label>
-          رقم واتساب
-          <input type="tel" id="profileWhatsapp" placeholder="+970xxxxxxxxx">
-        </label>
-
-        <label>
-          الدولة المفضلة للدراسة
-          <input type="text" id="profileCountry" placeholder="مثال: تركيا، ألمانيا، ماليزيا">
-        </label>
-
+        <label>الاسم الكامل<input type="text" id="profileName" required placeholder="الاسم الكامل"></label>
+        <label>البريد الإلكتروني<input type="email" id="profileEmail" readonly></label>
+        <label>رقم واتساب<input type="tel" id="profileWhatsapp" placeholder="+970xxxxxxxxx"></label>
+        <label>الدولة المفضلة للدراسة<input type="text" id="profileCountry" placeholder="مثال: تركيا، ألمانيا"></label>
         <label>
           المرحلة الدراسية المستهدفة
           <select id="profileEducation">
@@ -280,96 +157,77 @@
             <option>دبلوم / تدريب</option>
           </select>
         </label>
-
-        <label>
-          التخصص الدراسي المطلوب
-          <input type="text" id="profileMajor" placeholder="مثال: تكنولوجيا المعلومات، الهندسة، الطب">
-        </label>
+        <label>التخصص الدراسي المطلوب<input type="text" id="profileMajor" placeholder="مثال: تكنولوجيا المعلومات"></label>
       </div>
-
-      <div>
-        <button class="btn btn-primary" type="submit">حفظ البيانات</button>
-      </div>
+      <div><button class="btn btn-primary" type="submit">حفظ التغييرات</button></div>
       <div class="form-message" id="profileMessage" role="status"></div>
     </form>
   </section>
 
-  <!-- تبويب ملفاتي ومستنداتي PDF -->
+  <!-- مستنداتي PDF -->
   <section class="dash-card hidden" id="panel-documents">
     <h2>ملفاتي ومستنداتي الأكاديمية (PDF)</h2>
-    <p class="muted">أضف ونظّم ملفاتك بصيغة PDF (الشهادات، كشوف العلامات، رسائل التوصية، خطاب الدافع، عدم محكومية، شهادة الميلاد، وغيرها) لتبقى محفوظة في ملفك.</p>
+    <div class="doc-note-hint">
+      للاسترجاع والتنزيل من <strong>أي جهاز أو متصفح</strong>، أضف رابط <strong>Google Drive</strong> مع الملف؛ والملفات الصغيرة المرفوعة من هذا المتصفح تتوفر أيضاً للمعاينة والتنزيل السريع محلياً.
+    </div>
 
-    <form id="studentDocForm" style="display:grid;gap:14px;">
+    <form id="studentDocForm" class="doc-section-box">
+      <h3>إضافة أو تحديث مستند</h3>
       <div class="dash-grid-2">
         <label>
           نوع المستند
           <select id="docCategory" required>
             <option value="">اختر نوع المستند</option>
-            <option value="الشهادات وكشوف العلامات">الشهادات وكشوف العلامات</option>
-            <option value="رسالة توصية">رسالة توصية (Recommendation Letter)</option>
-            <option value="خطاب الدافع والسيرة الذاتية">خطاب الدافع (SOP) / السيرة الذاتية (CV)</option>
-            <option value="شهادة عدم محكومية">شهادة عدم محكومية</option>
-            <option value="شهادة الميلاد">شهادة الميلاد</option>
-            <option value="جواز السفر أو الهوية">جواز السفر أو الهوية</option>
-            <option value="شهادة لغة أو دورات">شهادة لغة أو دورات</option>
-            <option value="مستند آخر">مستند آخر</option>
+            <option value="جواز السفر أو الهوية">جواز السفر أو الهوية (أساسي)</option>
+            <option value="شهادة الميلاد">شهادة الميلاد (أساسي)</option>
+            <option value="الشهادات وكشوف العلامات">الشهادات وكشوف العلامات (أساسي)</option>
+            <option value="خطاب الدافع والسيرة الذاتية">خطاب الدافع / CV (أساسي)</option>
+            <option value="شهادة عدم محكومية">شهادة عدم محكومية (أساسي)</option>
+            <option value="رسالة توصية">رسالة توصية — قوّي ملفك</option>
+            <option value="شهادة لغة أو دورات">شهادة لغة أو دورات — قوّي ملفك</option>
+            <option value="مستند آخر">مستند إضافي آخر</option>
           </select>
         </label>
-
-        <label>
-          عنوان المستند
-          <input type="text" id="docTitle" maxlength="120" required placeholder="مثال: كشف علامات التوجيهي - PDF">
-        </label>
+        <label>عنوان المستند<input type="text" id="docTitle" maxlength="120" required placeholder="مثال: جواز السفر - PDF"></label>
       </div>
 
       <div class="dash-grid-2">
-        <label>
-          اختيار ملف PDF من جهازك
-          <input type="file" id="docPdfFile" accept="application/pdf,.pdf">
-        </label>
-
-        <label>
-          رابط مباشر للملف (اختياري - Google Drive أو غيره)
-          <input type="url" id="docExternalUrl" placeholder="https://drive.google.com/...">
-        </label>
+        <label>ملف PDF من جهازك<input type="file" id="docPdfFile" accept="application/pdf,.pdf"></label>
+        <label>رابط مباشر (Google Drive / سحابي)<input type="url" id="docExternalUrl" placeholder="https://drive.google.com/..."></label>
       </div>
 
-      <label>
-        ملاحظة حول المستند (اختياري)
-        <input type="text" id="docNote" maxlength="200" placeholder="مثال: مترجم ومصدق، أو يحتاج تحديث">
-      </label>
+      <label>ملاحظة (اختياري)<input type="text" id="docNote" maxlength="200" placeholder="مثال: مترجم ومصدق"></label>
 
-      <div>
-        <button class="btn btn-gold" type="submit" id="saveDocBtn">حفظ المستند في ملفي</button>
-      </div>
+      <div><button class="btn btn-gold" type="submit" id="saveDocBtn">+ حفظ المستند في ملفي</button></div>
       <div class="form-message" id="docMessage" role="status"></div>
     </form>
 
-    <div id="studentDocsList" class="dash-list" style="margin-top:8px;">
-      <p class="muted">جارٍ تحميل المستندات المحفوظة...</p>
+    <div class="doc-section-box">
+      <h3>مستنداتك الأساسية</h3>
+      <div id="coreDocsList" class="dash-list"><p class="muted">جارٍ تحميل المستندات الأساسية...</p></div>
+    </div>
+
+    <div class="doc-section-box">
+      <h3>قوّي ملفك ومستندات إضافية</h3>
+      <div id="extraDocsList" class="dash-list"><p class="muted">لا توجد مستندات إضافية بعد.</p></div>
     </div>
   </section>
 
-  <!-- تبويب الاستشارات -->
+  <!-- استشاراتي -->
   <section class="dash-card hidden" id="panel-consultations">
     <h2>طلبات الاستشارات الخاصة بي</h2>
-    <div id="consultationsList" class="dash-list">
-      <p class="muted">جارٍ تحميل الاستشارات...</p>
-    </div>
+    <div id="consultationsList" class="dash-list"><p class="muted">جارٍ تحميل الاستشارات...</p></div>
   </section>
 
-  <!-- تبويب ملاحظات الإدارة -->
+  <!-- ملاحظات الإدارة -->
   <section class="dash-card hidden" id="panel-notes">
     <h2>ملاحظات وتوجيهات الإدارة</h2>
-    <div id="adminNotesBox" class="dash-list">
-      <p class="muted">لا توجد ملاحظات إضافية مسجلة على حسابك حالياً.</p>
-    </div>
+    <div id="adminNotesBox" class="dash-list"><p class="muted">لا توجد ملاحظات إضافية مسجلة على حسابك حالياً.</p></div>
   </section>
 
 </main>
 
 <div class="toast" id="toast"></div>
-
-<script type="module" src="dashboard.js?v=10"></script>
+<script type="module" src="dashboard.js?v=11"></script>
 </body>
 </html>
